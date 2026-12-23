@@ -41,8 +41,18 @@ unsigned long lastLedUpdate = 0;
 unsigned long lastDisplayUpdate = 0;
 bool oledAvailable = false;
 unsigned long startupStatusStartedAt = 0;
-enum DisplayPage { PAGE_TIME, PAGE_WEATHER, PAGE_GLUCOSE };
+bool startupLedDebug = false;
+unsigned long lastLedLogAt = 0;
+enum DisplayPage { PAGE_TIME, PAGE_WEATHER, PAGE_GLUCOSE, PAGE_GLUCOSE_DETAIL };
 DisplayPage displayPage = PAGE_TIME;
+#ifndef OLED_DIM_CONTRAST
+#define OLED_DIM_CONTRAST 1
+#endif
+#ifndef OLED_DIM_AFTER_MS
+#define OLED_DIM_AFTER_MS 30000UL
+#endif
+unsigned long lastInteractionAt = 0;
+bool screenDimmed = false;
 unsigned long buttonChangedAt = 0;
 int lastButtonRaw = HIGH, buttonStable = HIGH;
 struct GlucoseData;
@@ -54,11 +64,25 @@ void updateButtonPage() {
     lastButtonRaw = raw;
     buttonChangedAt = now;
   }
+  if (!screenDimmed && now - lastInteractionAt >= OLED_DIM_AFTER_MS && oledAvailable) {
+    display.ssd1306_command(SSD1306_SETCONTRAST);
+    display.ssd1306_command(1);
+    screenDimmed = true;
+  }
   if (now - buttonChangedAt < BUTTON_DEBOUNCE_MS || raw == buttonStable) return;
   buttonStable = raw;
   Serial.printf("[BUTTON] GPIO %d: %s\n", BUTTON_PIN, raw == LOW ? "pressed" : "released");
   if (raw == LOW) {
-    displayPage = static_cast<DisplayPage>((displayPage + 1) % 3);
+    lastInteractionAt = now;
+    if (screenDimmed) {
+      if (oledAvailable) {
+        display.ssd1306_command(SSD1306_SETCONTRAST);
+        display.ssd1306_command(constrain(OLED_CONTRAST, 1, 255));
+      }
+      screenDimmed = false;
+      return;
+    }
+    displayPage = static_cast<DisplayPage>((displayPage + 1) % 4);
     lastDisplayUpdate = now - DISPLAY_INTERVAL;
     Serial.printf("[DISPLAY] Button: page %d\n", (int)displayPage);
   }
@@ -190,6 +214,11 @@ void loadHistory() {
 // RAINBOW LED
 // ==========================================
 
+// Compensate for the observed channel order on this board.
+uint32_t boardLedColor(uint8_t red, uint8_t green, uint8_t blue) {
+  return led.Color(green, red, blue);
+}
+
 void updateLed() {
   const unsigned long now = millis();
 
@@ -198,10 +227,51 @@ void updateLed() {
   }
 
   lastLedUpdate = now;
+  if (startupLedDebug) {
+    unsigned long elapsed=now-startupStatusStartedAt;
+    const char* name=elapsed < 1000 ? "off" : elapsed < 2000 ? "red" : elapsed < 4000 ? "green" : "blue";
+    led.setBrightness(128);
+    led.setPixelColor(0,boardLedColor(elapsed >= 1000 && elapsed < 2000 ? 255 : 0,
+                                 elapsed >= 2000 && elapsed < 4000 ? 255 : 0,
+                                 elapsed >= 4000 ? 255 : 0));
+    led.show();
+    if (now-lastLedLogAt >= 5000) {
+      lastLedLogAt=now;
+      Serial.printf("[LED] setup color=%s elapsed=%lu ms brightness=128\n",name,elapsed);
+    }
+    return;
+  }
+  if (displayPage == PAGE_GLUCOSE || displayPage == PAGE_GLUCOSE_DETAIL) {
+    GlucoseData g;
+    portENTER_CRITICAL(&glucoseMux); g=glucose; portEXIT_CRITICAL(&glucoseMux);
+    if (!g.valid && (displayPage == PAGE_GLUCOSE || displayPage == PAGE_GLUCOSE_DETAIL)) {
+      if (now-lastLedLogAt >= 5000) {
+        lastLedLogAt=now;
+        Serial.println(F("[LED] glucose unavailable color=off"));
+      }
+      led.clear(); led.show(); return;
+    }
+    if (g.valid) {
+    uint8_t brightness=1, r=0, green=0, b=0;
+    if (g.mmolL > 14) { r=255; brightness=128; }
+    else if (g.mmolL < 4) { b=255; brightness=128; }
+    else { green=255; }
+    if (now-lastLedLogAt >= 5000) {
+      lastLedLogAt=now;
+      Serial.printf("[LED] page=%d glucose=%.1f color=%s RGB=(%u,%u,%u) brightness=%u\n",
+                    (int)displayPage+1,g.mmolL,r ? "red" : b ? "blue" : "green",
+                    r,green,b,brightness);
+    }
+    led.setBrightness(brightness);
+    led.setPixelColor(0,boardLedColor(r,green,b));
+    led.show(); return;
+    }
+  }
+  led.setBrightness(LED_BRIGHTNESS);
   currentHue = ((uint32_t)(now % RAINBOW_PERIOD) * 65535UL) / RAINBOW_PERIOD;
 
   const uint32_t colour = led.gamma32(led.ColorHSV(currentHue));
-  led.setPixelColor(0, colour);
+  led.setPixelColor(0, boardLedColor((colour >> 16) & 255, (colour >> 8) & 255, colour & 255));
   led.show();
 }
 
@@ -711,13 +781,13 @@ void drawStartupStatus(const char* phase, int spinnerFrame) {
 
   // Invert the label of the phase currently being checked.
   if (strcmp(phase, "INTERNET") == 0) {
-    display.fillRect(4, 16, 120, 10, SSD1306_INVERSE);
+    display.fillRect(0, 16, SCREEN_WIDTH, 10, SSD1306_INVERSE);
   } else if (strcmp(phase, "TIME") == 0) {
-    display.fillRect(4, 27, 120, 10, SSD1306_INVERSE);
+    display.fillRect(0, 27, SCREEN_WIDTH, 10, SSD1306_INVERSE);
   } else if (strcmp(phase, "WEATHER") == 0) {
-    display.fillRect(4, 38, 120, 10, SSD1306_INVERSE);
+    display.fillRect(0, 38, SCREEN_WIDTH, 10, SSD1306_INVERSE);
   } else if (strcmp(phase, "GLUCOSE") == 0) {
-    display.fillRect(4, 49, 120, 10, SSD1306_INVERSE);
+    display.fillRect(0, 49, SCREEN_WIDTH, 10, SSD1306_INVERSE);
   }
 
   display.display();
@@ -862,59 +932,105 @@ void updateDisplay() {
       displayHistory[count++] = glucoseHistory[idx];
   }
   portEXIT_CRITICAL(&historyMux);
+  if (displayPage == PAGE_GLUCOSE_DETAIL) {
+    display.setTextSize(3);
+    char reading[16];
+    if (g.valid) snprintf(reading,sizeof(reading),"%.1f",g.mmolL);
+    else snprintf(reading,sizeof(reading),"--.-");
+    int16_t bx,by; uint16_t bw,bh;
+    display.getTextBounds(reading,0,0,&bx,&by,&bw,&bh);
+    int readingX=(SCREEN_WIDTH-(int)bw)/2;
+    display.setCursor(readingX,0); display.print(reading);
+    int arrowX=readingX+bw+4;
+    if (g.valid && g.trend == 3) display.fillRect(arrowX,10,9,2,SSD1306_WHITE);
+    else if (g.valid && g.trend >= 1 && g.trend <= 5) {
+      bool up=g.trend >= 4;
+      int n=(g.trend == 1 || g.trend == 5) ? 2 : 1;
+      for (int c=0; c<n; ++c) {
+        int y=n == 2 ? c*10+1 : 6;
+        for (int t=0; t<2; ++t) {
+          int tip=up ? y+t : y+7-t;
+          int end=up ? y+7+t : y-t;
+          display.drawLine(arrowX,end,arrowX+4,tip,SSD1306_WHITE);
+          display.drawLine(arrowX+4,tip,arrowX+8,end,SSD1306_WHITE);
+        }
+      }
+    }
+    display.setTextSize(2);
+    const int ages[] = {5,15};
+    const time_t reference=g.valid && g.timestamp > 0 ? g.timestamp : nowEpoch;
+    for (int a=0; a<2; ++a) {
+      const time_t target=reference-ages[a]*60;
+      int best=-1;
+      long distance=301;
+      for (size_t i=0; i<count; ++i) {
+        long delta=labs((long)((time_t)displayHistory[i].epoch-target));
+        if (delta<distance) { distance=delta; best=(int)i; }
+      }
+      display.setCursor(8+a*64,32);
+      if (best>=0) display.print(displayHistory[best].tenths/10.0f,1);
+      else display.print(F("--.-"));
+    }
+    const unsigned long next=libreNextReadingAt;
+    const long remaining=(long)(next-now);
+    char countdown[16]="--s";
+    if (next) snprintf(countdown,sizeof(countdown),"%lus",remaining>0 ? ((unsigned long)remaining+999)/1000 : 0UL);
+    display.setTextSize(1);
+    display.setCursor((SCREEN_WIDTH-(int)strlen(countdown)*6)/2,54);
+    display.print(countdown);
+    display.display(); return;
+  }
   if (count) firstEpoch = displayHistory[0].epoch;
   const unsigned long span = nowEpoch > firstEpoch ? nowEpoch-firstEpoch : 0;
   const unsigned long hours = span >= 4*3600 ? 8 : span >= 2*3600 ? 4 : span >= 3600 ? 2 : 1;
   const unsigned long seconds = hours*3600UL;
-  const int gx=4, gy=15, gw=120, gh=40;
+  const int gx=0, gy=0, gw=73, gh=63;
   const time_t graphStart=nowEpoch-seconds;
 
-  display.setCursor(0,0);
-  if (g.valid) display.print(g.mmolL,1); else display.print(F("--.-"));
-  if (g.valid && g.trend >= 1 && g.trend <= 5) {
-    switch (g.trend) {
-      case 1: display.fillTriangle(33,7,30,3,36,3,SSD1306_WHITE); break;
-      case 2: display.fillTriangle(37,7,31,7,37,1,SSD1306_WHITE); break;
-      case 3: display.fillTriangle(38,4,33,1,33,7,SSD1306_WHITE); break;
-      case 4: display.fillTriangle(37,0,31,0,37,6,SSD1306_WHITE); break;
-      case 5: display.fillTriangle(33,0,30,4,36,4,SSD1306_WHITE); break;
-    }
-  }
-  display.setCursor(44,0); display.print(hours); display.print(F("h"));
-  display.setCursor(65,0); display.print(F("0-20"));
-  char countdown[16] = "--s";
-  const unsigned long nextReading = libreNextReadingAt;
-  const long remaining = (long)(nextReading - now);
-  if (nextReading) snprintf(countdown,sizeof(countdown),"%lus",
-                            remaining > 0 ? ((unsigned long)remaining+999)/1000 : 0UL);
-  display.setCursor(SCREEN_WIDTH-(int)strlen(countdown)*6,0); display.print(countdown);
-
-  // Each side alternates at the same intervals as the graph scale.
-  const int left=1, right=126, top=12, bottom=58;
-  const int xSegment=gw/4;  // 15 min, 30 min, 1 h or 2 h
-  for (int segment=0; segment<4; ++segment) {
-    int x=gx+segment*xSegment;
-    if (segment%2 == 0) display.fillRect(x,top,xSegment,2,SSD1306_WHITE);
-    else display.fillRect(x,bottom-1,xSegment,2,SSD1306_WHITE);
-  }
-  const int ySegment=gh/4;  // 5 mmol/L at 0.5 mmol/L per pixel
-  for (int segment=0; segment<4; ++segment) {
-    int y=gy+gh-(segment+1)*ySegment;
-    if (segment%2 == 0) display.fillRect(left,y,2,ySegment,SSD1306_WHITE);
-    else display.fillRect(right-1,y,2,ySegment,SSD1306_WHITE);
-  }
   for (size_t i=0;i<count;++i) {
     if (displayHistory[i].epoch < graphStart) continue;
     int x=gx+(int)(((int64_t)displayHistory[i].epoch-graphStart)*gw/seconds);
-    int y=gy+gh-(int)lroundf(displayHistory[i].tenths/5.0f);
+    int y=gy+gh-(int)lroundf(displayHistory[i].tenths*gh/200.0f);
     y=constrain(y,gy,gy+gh); x=constrain(x,gx,gx+gw);
     display.drawPixel(x,y,SSD1306_WHITE);
     if (i && displayHistory[i-1].epoch >= graphStart) {
       int px=gx+(int)(((int64_t)displayHistory[i-1].epoch-graphStart)*gw/seconds);
-      int py=gy+gh-(int)lroundf(displayHistory[i-1].tenths/5.0f);
+      int py=gy+gh-(int)lroundf(displayHistory[i-1].tenths*gh/200.0f);
       display.drawLine(constrain(px,gx,gx+gw),constrain(py,gy,gy+gh),x,y,SSD1306_WHITE);
     }
   }
+  // Invert alternating tiles in both dimensions, including the trace.
+  for (int row=0; row<4; ++row) {
+    int y0=(row*(gh+1))/4, y1=((row+1)*(gh+1))/4;
+    for (int col=0; col<4; ++col) {
+      if ((row+col)%2 == 0) continue;
+      int x0=(col*(gw+1))/4, x1=((col+1)*(gw+1))/4;
+      display.fillRect(gx+x0,gy+y0,x1-x0,y1-y0,SSD1306_INVERSE);
+    }
+  }
+  // Information column to the right of the full-height plot.
+  display.setTextSize(2);
+  display.setCursor(78,2);
+  if (g.valid) display.print(g.mmolL,1); else display.print(F("--.-"));
+  display.setTextSize(1);
+  if (g.valid && g.trend >= 1 && g.trend <= 5) {
+    bool up=g.trend >= 4;
+    int n=(g.trend == 1 || g.trend == 5) ? 2 : 1;
+    if (g.trend == 3) display.fillRect(96,25,12,2,SSD1306_WHITE);
+    else for (int c=0; c<n; ++c) {
+      int y=20+c*7, tip=up ? y : y+5, end=up ? y+5 : y;
+      display.drawLine(96,end,102,tip,SSD1306_WHITE);
+      display.drawLine(102,tip,108,end,SSD1306_WHITE);
+    }
+  }
+  display.setCursor(78,38); display.print(hours); display.print(F("h"));
+  display.setCursor(78,47); display.print(F("0-20"));
+  char countdown[16]="--s";
+  const unsigned long nextReading=libreNextReadingAt;
+  const long remaining=(long)(nextReading-now);
+  if (nextReading) snprintf(countdown,sizeof(countdown),"%lus",
+                             remaining > 0 ? ((unsigned long)remaining+999)/1000 : 0UL);
+  display.setCursor(78,56); display.print(countdown);
   display.display();
 }
 
@@ -1006,7 +1122,10 @@ void setup() {
   }
 
   if (BOOT_ANIMATION_ENABLED) {
+    startupStatusStartedAt=millis();
+    startupLedDebug=true;
     startupStatusSequence();
+    startupLedDebug=false;
   }
 }
 

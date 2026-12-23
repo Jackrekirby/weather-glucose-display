@@ -37,7 +37,7 @@
 // LED SETTINGS
 // ==========================================
 
-#define LED_BRIGHTNESS   5
+#define LED_BRIGHTNESS   1
 #define RAINBOW_PERIOD   2000UL
 #define LED_INTERVAL     10UL
 
