@@ -1,0 +1,87 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="660" viewBox="0 0 1000 660" role="img" aria-labelledby="title desc">
+  <title id="title">ESP32-C6 display wiring</title>
+  <desc id="desc">Logical connections for the OLED, onboard NeoPixel and normally open page button. GPIO labels come from the firmware configuration.</desc>
+  <style>
+    .title { font: 700 25px system-ui,sans-serif; fill: #17252e }
+    .sub { font: 14px system-ui,sans-serif; fill: #53636e }
+    .heading { font: 700 19px system-ui,sans-serif; fill: #17252e }
+    .label { font: 15px ui-monospace,monospace; fill: #17252e }
+    .small { font: 13px system-ui,sans-serif; fill: #53636e }
+    .wire { fill: none; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round }
+    .pin { fill: #fff; stroke: #354854; stroke-width: 2 }
+  </style>
+  <rect width="1000" height="660" fill="#eef2f4"/>
+  <text x="40" y="38" class="title">ESP32-C6 display wiring</text>
+  <text x="40" y="65" class="sub">Logical connections · GPIO labels follow the firmware configuration</text>
+
+  <rect x="40" y="100" width="310" height="450" rx="14" fill="#fff" stroke="#607884" stroke-width="2"/>
+  <text x="65" y="134" class="heading">ESP32-C6</text>
+  <text x="65" y="154" class="small">Development board</text>
+  <g class="label" text-anchor="end">
+    <text x="330" y="185">3V3</text>
+    <text x="330" y="230">GND</text>
+    <text x="330" y="275">GPIO 6</text>
+    <text x="330" y="320">GPIO 7</text>
+    <text x="330" y="485">GPIO 5</text>
+  </g>
+  <rect x="64" y="350" width="262" height="78" rx="9" fill="#edf5f5" stroke="#9bb7b8"/>
+  <circle cx="86" cy="379" r="8" fill="#e66a64"/>
+  <circle cx="98" cy="379" r="8" fill="#69b879" fill-opacity=".85"/>
+  <circle cx="92" cy="390" r="8" fill="#659be1" fill-opacity=".85"/>
+  <text x="116" y="379" class="heading" style="font-size:16px">Onboard LED</text>
+  <text x="116" y="402" class="label">GPIO 8</text>
+  <text x="65" y="524" class="small">Button uses internal pull-up</text>
+  <text x="195" y="543" class="small" text-anchor="middle">GND</text>
+
+  <rect x="670" y="100" width="290" height="260" rx="14" fill="#fff" stroke="#607884" stroke-width="2"/>
+  <text x="690" y="130" class="heading">OLED screen</text>
+  <g class="label">
+    <text x="690" y="185">VCC</text>
+    <text x="690" y="230">GND</text>
+    <text x="690" y="275">SDA</text>
+    <text x="690" y="320">SCL</text>
+  </g>
+  <rect x="798" y="150" width="140" height="65" rx="6" fill="#18252f" stroke="#536773" stroke-width="2"/>
+  <text x="868" y="188" text-anchor="middle" fill="#fff" style="font:14px monospace">128×64</text>
+  <text x="798" y="240" class="small">SSD1306</text>
+  <text x="798" y="260" class="small">I²C 0x3C</text>
+
+  <rect x="670" y="400" width="290" height="160" rx="14" fill="#fff" stroke="#607884" stroke-width="2"/>
+  <text x="690" y="430" class="heading">Page button</text>
+  <text x="825" y="430" class="small">Normally open</text>
+  <g class="label">
+    <text x="690" y="457">GPIO 5</text>
+    <text x="690" y="527">GND</text>
+  </g>
+  <g class="wire" stroke="#536773" stroke-width="2">
+    <path d="M670 465 H775 M775 465 L825 445 M850 465 H905 V535 H670"/>
+  </g>
+  <circle cx="775" cy="465" r="4" class="pin"/>
+  <circle cx="850" cy="465" r="4" class="pin"/>
+
+  <g class="wire">
+    <path d="M350 180 H670" stroke="#c3493e"/>
+    <path d="M350 225 H670" stroke="#465967"/>
+    <path d="M350 270 H670" stroke="#197b9a"/>
+    <path d="M350 315 H670" stroke="#a16a22"/>
+    <path d="M350 480 H510 V465 H670" stroke="#7554a3"/>
+    <path d="M195 550 V600 H630 V535 H670" stroke="#465967"/>
+  </g>
+  <g class="small">
+    <text x="410" y="171" fill="#a83730">3.3 V power</text>
+    <text x="410" y="216">Common ground</text>
+    <text x="410" y="261" fill="#166b87">I²C data · GPIO 6</text>
+    <text x="410" y="306" fill="#8c5919">I²C clock · GPIO 7</text>
+    <text x="410" y="469" fill="#674595">Button signal</text>
+    <text x="365" y="591">Button ground</text>
+  </g>
+  <g class="pin">
+    <circle cx="350" cy="180" r="4"/><circle cx="670" cy="180" r="4"/>
+    <circle cx="350" cy="225" r="4"/><circle cx="670" cy="225" r="4"/>
+    <circle cx="350" cy="270" r="4"/><circle cx="670" cy="270" r="4"/>
+    <circle cx="350" cy="315" r="4"/><circle cx="670" cy="315" r="4"/>
+    <circle cx="350" cy="480" r="4"/><circle cx="670" cy="465" r="4"/>
+    <circle cx="195" cy="550" r="4"/><circle cx="670" cy="535" r="4"/>
+  </g>
+  <text x="40" y="639" class="sub">Check the labels on your specific board and OLED module for physical pin positions.</text>
+</svg>
