@@ -621,18 +621,31 @@ bool findLibrePatient() {
   return librePatientId.length() > 0;
 }
 
+// FactoryTimestamp is the LibreLinkUp UTC timestamp. Reject malformed
+// dates instead of allowing the C time routines to normalize them.
 time_t parseLibreTimestamp(const char* text) {
-  int month, day, year, hour, minute, second;
+  int month, day, year, hour, minute, second, consumed = 0;
   char ampm[3] = {0};
-  if (!text || sscanf(text, "%d/%d/%d %d:%d:%d %2s", &month, &day, &year,
-                      &hour, &minute, &second, ampm) != 7) return 0;
-  if (hour == 12) hour = 0;
-  if (strcmp(ampm, "PM") == 0) hour += 12;
-  struct tm value = {};
-  value.tm_year = year - 1900; value.tm_mon = month - 1; value.tm_mday = day;
-  value.tm_hour = hour; value.tm_min = minute; value.tm_sec = second;
-  value.tm_isdst = -1;
-  return mktime(&value);
+  if (!text || sscanf(text, "%d/%d/%d %d:%d:%d %2s%n", &month, &day, &year,
+                      &hour, &minute, &second, ampm, &consumed) != 7 ||
+      text[consumed] != '\0') return 0;
+  if (year < 1970 || year > 2100 || month < 1 || month > 12 ||
+      hour < 1 || hour > 12 || minute < 0 || minute > 59 ||
+      second < 0 || second > 59 ||
+      (strcmp(ampm, "AM") != 0 && strcmp(ampm, "PM") != 0)) return 0;
+  const auto leap = [](int y) { return y % 4 == 0 && (y % 100 != 0 || y % 400 == 0); };
+  const int daysInMonth[] = {31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31};
+  const int monthDays = daysInMonth[month - 1] + (month == 2 && leap(year));
+  if (day < 1 || day > monthDays) return 0;
+  int64_t days = 0;
+  for (int y = 1970; y < year; ++y) days += leap(y) ? 366 : 365;
+  for (int m = 1; m < month; ++m)
+    days += daysInMonth[m - 1] + (m == 2 && leap(year));
+  days += day - 1;
+  hour = hour % 12 + (strcmp(ampm, "PM") == 0 ? 12 : 0);
+  const int64_t epoch = ((days * 24 + hour) * 60 + minute) * 60 + second;
+  const time_t result = (time_t)epoch;
+  return (int64_t)result == epoch ? result : 0;
 }
 
 bool fetchLibreGlucose() {
@@ -674,7 +687,7 @@ bool fetchLibreGlucose() {
                   measurement["GlucoseUnits"].as<int>());
     return false;
   }
-  const char* timestampText = measurement["Timestamp"] | "";
+  const char* timestampText = measurement["FactoryTimestamp"] | "";
   const time_t timestamp = parseLibreTimestamp(timestampText);
   if (!isfinite(mmolL) || mmolL <= 0 || timestamp <= 0) {
     Serial.printf("[GLUCOSE] Invalid measurement (value %.2f, timestamp '%s')\n",
