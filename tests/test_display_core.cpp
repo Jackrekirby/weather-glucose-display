@@ -1,4 +1,5 @@
 #include "../firmware/weather_glucose_display/display_core.h"
+#include "../firmware/weather_glucose_display/weather_conditions.h"
 #include "../firmware/weather_glucose_display/weather_window.h"
 #include <algorithm>
 #include <cassert>
@@ -100,9 +101,24 @@ static void testWeatherWindow() {
   assert(forecastWindowEnd(4, 4) == 4);
 }
 
+static void testWeatherDescriptions() {
+  const int codes[] = {0,1,2,3,45,48,51,53,55,56,57,61,63,65,66,67,
+                       71,73,75,77,80,81,82,85,86,95,96,97,99};
+  const size_t count = sizeof(codes) / sizeof(codes[0]);
+  for (size_t i = 0; i < count; ++i) {
+    const char* description = weatherDescriptionForCode(codes[i]);
+    assert(strcmp(description, "UNKNOWN") != 0);
+    assert(strlen(description) <= 21);
+    for (size_t j = 0; j < i; ++j)
+      assert(strcmp(description, weatherDescriptionForCode(codes[j])) != 0);
+  }
+  assert(strcmp(weatherDescriptionForCode(-1), "UNKNOWN") == 0);
+}
+
 int main() {
   testHistory();
   testTime();
   testWeatherWindow();
+  testWeatherDescriptions();
   puts("Station core tests passed");
 }

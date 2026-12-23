@@ -7,6 +7,7 @@
 #include <math.h>
 #include "config.h"
 #include "weather.h"
+#include "weather_conditions.h"
 #include "weather_window.h"
 
 volatile bool internetReady = false;
@@ -33,18 +34,7 @@ static String getWeatherURL() {
 }
 
 const char* getWeatherDescription(int code) {
-  if (code == 0) return "CLEAR";
-  if (code == 1) return "MOSTLY CLEAR";
-  if (code == 2) return "PART CLOUDY";
-  if (code == 3) return "OVERCAST";
-  if (code == 45 || code == 48) return "FOGGY";
-  if (code >= 51 && code <= 57) return "DRIZZLE";
-  if (code >= 61 && code <= 67) return "RAIN";
-  if (code >= 71 && code <= 77) return "SNOW";
-  if (code >= 80 && code <= 82) return "SHOWERS";
-  if (code == 85 || code == 86) return "SNOW SHOWERS";
-  if (code >= 95 && code <= 99) return "THUNDERSTORM";
-  return "UNKNOWN";
+  return weatherDescriptionForCode(code);
 }
 
 static bool fetchWeather() {

@@ -16,9 +16,8 @@ hardware were not exercised in this review.
 2. **Weather windows — resolved.** Rain, temperature and wind use the next 12
    hourly timestamps. The temperature range also includes the current value.
    Boundary selection is covered by host tests.
-3. **Weather descriptions** — sprites distinguish freezing conditions, hail and
-   intensity, while the displayed descriptions group these into broad categories.
-   Decide whether the shorter wording should remain.
+3. **Weather descriptions — resolved.** Each supported code has a distinct,
+   OLED-sized description, including freezing conditions and hail.
 4. **Small maintenance items** — remove or use the unused boot animation settings,
    tidy the startup arguments and graph comment, and align preview text casing.
 
@@ -72,7 +71,8 @@ hardware were not exercised in this review.
 - [x] `firmware/weather_glucose_display/station_types.h` — **Clean:** Yes · **Current:** Yes. Weather and glucose structures match current consumers.
 - [x] `firmware/weather_glucose_display/time_service.cpp` — **Clean:** Yes · **Current:** Yes. Time synchronization state is used by startup and diagnostics.
 - [x] `firmware/weather_glucose_display/time_service.h` — **Clean:** Yes · **Current:** Yes. Declarations match the implementation.
-- [x] `firmware/weather_glucose_display/weather.cpp` — **Clean:** Yes · **Current:** Review. Forecast windows are aligned; condition text remains generic for detailed codes.
+- [x] `firmware/weather_glucose_display/weather.cpp` — **Clean:** Yes · **Current:** Yes. Forecast windows and condition descriptions are aligned.
+- [x] `firmware/weather_glucose_display/weather_conditions.h` — **Clean:** Yes · **Current:** Yes. All supported codes have distinct display text.
 - [x] `firmware/weather_glucose_display/weather.h` — **Clean:** Yes · **Current:** Yes. Weather snapshot and task declarations match callers.
 - [x] `firmware/weather_glucose_display/weather_window.h` — **Clean:** Yes · **Current:** Yes. Shared forecast-window selection is covered by host tests.
 - [x] `firmware/weather_glucose_display/weather_glucose_display.ino` — **Clean:** Yes · **Current:** Yes. Setup and loop call the current modules in the intended order.

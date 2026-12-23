@@ -133,7 +133,7 @@ def weather_image():
  for xx,yy in ((-1,-2),(0,-2),(1,-2),(2,-1),(2,0),(2,1),(1,2),(0,2),(-1,2),(-2,1),(-2,0),(-2,-1)):
   c.px(degree+3+xx,6+yy)
  c.text('C',degree+8,4,scale=size)
- c.text('PART CLOUDY',(128-len('PART CLOUDY')*6)//2,28)
+ c.text('PARTLY CLOUDY',(128-len('PARTLY CLOUDY')*6)//2,28)
  for text,y in (('35% 12mph',38),('8-14C 10-60% 12-20mph',54)):
   advance=min(6,max(4,128//len(text)))
   x=(128-(len(text)*advance-1))//2
