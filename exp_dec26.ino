@@ -147,6 +147,9 @@ String getWeatherURL() {
 
 void addHistory(const GlucoseData& point) {
   if (!historyStorageReady || point.timestamp <= 0) return;
+  // Persist the first point immediately, then batch five new points.
+  static unsigned pendingPoints = 0;
+  static bool savedThisBoot = false;
   size_t savedCount, savedHead;
   portENTER_CRITICAL(&historyMux);
   if (historyCount) {
@@ -159,6 +162,11 @@ void addHistory(const GlucoseData& point) {
   glucoseHistory[historyHead] = {(int16_t)lroundf(point.mmolL * 10.0f), (uint32_t)point.timestamp};
   historyHead = (historyHead + 1) % HISTORY_CAPACITY;
   if (historyCount < HISTORY_CAPACITY) ++historyCount;
+  ++pendingPoints;
+  if (savedThisBoot && pendingPoints < 5) {
+    portEXIT_CRITICAL(&historyMux);
+    return;
+  }
   savedCount = historyCount;
   savedHead = historyHead;
   memcpy(historySnapshot, glucoseHistory, sizeof(historySnapshot));
@@ -181,7 +189,10 @@ void addHistory(const GlucoseData& point) {
   }
   if (!LittleFS.rename("/glucose.tmp", "/glucose.bin")) {
     Serial.println(F("[HISTORY] Failed to replace history file"));
+    return;
   }
+  pendingPoints = 0;
+  savedThisBoot = true;
 }
 
 void loadHistory() {
