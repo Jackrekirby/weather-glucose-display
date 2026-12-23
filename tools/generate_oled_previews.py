@@ -155,9 +155,10 @@ def detail_image():
 if __name__=='__main__':
  out=Path(__file__).resolve().parent.parent / "docs" / "previews"
  out.mkdir(parents=True, exist_ok=True)
+ (out/'native').mkdir(exist_ok=True)
  for name, image in (('startup',setup_image()),('time',time_image()),
                      ('weather',weather_image()),('glucose',main_image()),
                      ('glucose_detail',detail_image())):
-  image.png(out/(name+'_screen.png'))
+  image.png(out/'native'/(name+'_screen.png'))
   image.png(out/(name+'_preview.png'),scale=4)
  print(f'Wrote 128x64 PNG previews in {out}')

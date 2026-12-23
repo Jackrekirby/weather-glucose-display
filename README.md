@@ -22,8 +22,10 @@ tools/
   fetch_glucose_sample.py       Local LibreLinkUp reading utility
   generate_oled_previews.py     Generate illustrative OLED previews
 docs/
-  diagrams/                    Wiring and earlier layout concepts
-  previews/                    Generated OLED previews
+  atlases/                     Sprite sheets and coordinate metadata
+  concepts/                    Historical design explorations
+  diagrams/                    Wiring diagrams
+  previews/                    Generated OLED previews and native-size images
 tests/
   test_display_core.cpp         Host-side tests
   run_tests.sh                  Test runner
@@ -94,7 +96,11 @@ These are provided by the ESP32 Arduino core:
   configuration.
 - Run `python3 tools/generate_oled_previews.py` to regenerate the illustrative
   images in `docs/previews/`.
-- Earlier design concepts are in `docs/diagrams/`.
+- Run `python3 tools/generate_glyph_atlas.py` to regenerate the glyph and weather
+  atlas and the firmware weather sprite header.
+- Run `python3 tools/generate_trend_atlas.py` to regenerate the trend arrow atlas.
+- Browse the [documentation index](docs/README.md) for previews, atlases,
+  wiring diagrams and historical concepts.
 
 ## Local tests
 
