@@ -67,7 +67,7 @@ void updateButtonPage() {
   }
   if (!startupStatusActive && !screenDimmed && now - lastInteractionAt >= OLED_DIM_AFTER_MS && oledAvailable) {
     display.ssd1306_command(SSD1306_SETCONTRAST);
-    display.ssd1306_command(1);
+    display.ssd1306_command(constrain(OLED_DIM_CONTRAST, 0, 255));
     screenDimmed = true;
   }
   if (now - buttonChangedAt < BUTTON_DEBOUNCE_MS || raw == buttonStable) return;

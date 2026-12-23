@@ -47,6 +47,8 @@
 
 #define DISPLAY_INTERVAL 500UL
 #define OLED_CONTRAST    128  // 0 (dimmest) to 255 (brightest)
+#define OLED_DIM_CONTRAST 1
+#define OLED_DIM_AFTER_MS 30000UL
 #define BUTTON_PIN       5
 #define BUTTON_DEBOUNCE_MS 35UL
 
