@@ -25,13 +25,8 @@ in [previews/native](previews/native/).
 
 ## Wiring
 
-- [Page button wiring](diagrams/button_wiring.svg)
+- [ESP32-C6, OLED, onboard LED and page button](diagrams/board_wiring.svg)
 
-## Historical concepts
-
-These explorations show earlier design options. The OLED previews above reflect
-the current page layouts.
-
-- [Display layouts](concepts/display_layouts.svg)
-- [History and forecast layouts](concepts/history_forecast.svg)
-- [Startup animations](concepts/startup_animation.svg)
+Regenerate the diagram with `python3 tools/generate_wiring_diagram.py` from the
+repository root. It reads the local `config.h` when available, falling back to
+`config.example.h`. The drawing shows logical connections and GPIO numbers.

@@ -23,7 +23,6 @@ tools/
   generate_oled_previews.py     Generate illustrative OLED previews
 docs/
   atlases/                     Sprite sheets and coordinate metadata
-  concepts/                    Historical design explorations
   diagrams/                    Wiring diagrams
   previews/                    Generated OLED previews and native-size images
 tests/
@@ -49,11 +48,21 @@ The sketch folder and the main `.ino` file share a name as required by Arduino.
 
 ## Page button
 
-Connect a normally open tactile button between GPIO 5 and GND. The sketch enables
-the internal pull-up, so no external resistor is required. Place the switch
-across the breadboard centre gap and connect one leg from each switched side.
-Check continuity if the leg pairs are unclear. See the
-[button wiring diagram](docs/diagrams/button_wiring.svg).
+Connect a normally open tactile button between `BUTTON_PIN` and GND. The sketch
+enables the internal pull-up. Check continuity to identify opposite switched
+sides of the button. See the [board wiring diagram](docs/diagrams/board_wiring.svg)
+for the OLED, onboard LED and button connections.
+
+Regenerate the logical diagram after changing pin settings.
+
+```sh
+python3 tools/generate_wiring_diagram.py
+```
+
+The generator reads `config.h` when present and otherwise uses
+`config.example.h`. Use `--config PATH` to select a header or `--check` to
+compare the SVG without writing it. Check the labels on your physical board
+and OLED module for connector positions.
 
 The button cycles through Time, Weather, Glucose and Glucose Detail. A press while
 the screen is dimmed wakes it without changing pages. A press during startup
@@ -99,12 +108,14 @@ These are provided by the ESP32 Arduino core:
 - Run `python3 tools/generate_glyph_atlas.py` to regenerate the glyph and weather
   atlas and the firmware weather sprite header.
 - Run `python3 tools/generate_trend_atlas.py` to regenerate the trend arrow atlas.
+- Run `python3 tools/generate_wiring_diagram.py` to regenerate the wiring diagram.
 - Browse the [documentation index](docs/README.md) for previews, atlases,
-  wiring diagrams and historical concepts.
+  and wiring.
 
 ## Local tests
 
-Run `./tests/run_tests.sh` with a C++11 compiler. The tests cover history
+Run `./tests/run_tests.sh` with Python 3 and a C++11 compiler. The tests cover wiring
+diagram generation, history
 ordering and validation, timestamp parsing, elapsed-time rollover, and
 measurement acceptance. ESP32-C6 hardware and network integration still
 require testing on the device.

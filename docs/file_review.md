@@ -40,10 +40,7 @@ hardware were not exercised in this review.
 - [x] `docs/atlases/glyph_weather_preview.png` — **Clean:** Yes · **Current:** Yes. Valid PNG; regenerated successfully from its source generator.
 - [x] `docs/atlases/trend_arrows_atlas.png` — **Clean:** Yes · **Current:** Yes. Valid PNG; regenerated successfully from its source generator.
 - [x] `docs/atlases/trend_arrows_preview.png` — **Clean:** Yes · **Current:** Yes. Valid PNG; regenerated successfully from its source generator.
-- [x] `docs/concepts/display_layouts.svg` — **Clean:** Yes · **Current:** Historical. Valid SVG; retained as an earlier design exploration.
-- [x] `docs/concepts/history_forecast.svg` — **Clean:** Yes · **Current:** Historical. Valid SVG; retained as an earlier design exploration.
-- [x] `docs/concepts/startup_animation.svg` — **Clean:** Yes · **Current:** Historical. Valid SVG; retained as an earlier design exploration.
-- [x] `docs/diagrams/button_wiring.svg` — **Clean:** Yes · **Current:** Yes. Valid SVG; GPIO 5 and GND match the example configuration.
+- [x] `docs/diagrams/board_wiring.svg` — **Clean:** Yes · **Current:** Yes. Generated logical wiring for the board, OLED, onboard LED and button.
 - [x] `docs/file_review.md` — **Clean:** Yes · **Current:** Yes. This review records the scope, findings and checks.
 - [x] `docs/previews/glucose_detail_preview.png` — **Clean:** Yes · **Current:** Yes. Valid enlarged PNG generated from the preview script.
 - [x] `docs/previews/glucose_preview.png` — **Clean:** Yes · **Current:** Yes. Preview text casing matches firmware.
@@ -86,9 +83,11 @@ hardware were not exercised in this review.
 - [x] `scripts/upload.sh` — **Clean:** Yes · **Current:** Yes. Compiles by default; skip-compile checks for the build artifact.
 - [x] `scripts/verify.sh` — **Clean:** Yes · **Current:** Yes. Runs host tests, Python syntax checks and compilation.
 - [x] `tests/run_tests.sh` — **Clean:** Yes · **Current:** Yes. Builds and runs the host test executable in a temporary directory.
+- [x] `tests/test_wiring_diagram.py` — **Clean:** Yes · **Current:** Yes. Checks configured pins and invalid definitions.
 - [x] `tests/test_display_core.cpp` — **Clean:** Yes · **Current:** Yes. Covers duplicate normalization and weather-window selection.
 - [x] `tools/adafruit_gfx_font_license.txt` — **Clean:** Yes · **Current:** Yes. License accompanies the copied bitmap font data.
 - [x] `tools/fetch_glucose_sample.py` — **Clean:** Yes · **Current:** Not live-tested. Local helper reviewed for structure; no account request was made during this review.
 - [x] `tools/generate_glyph_atlas.py` — **Clean:** Yes · **Current:** Yes. Regenerates atlas, metadata, viewing sheet and firmware sprites.
 - [x] `tools/generate_oled_previews.py` — **Clean:** Yes · **Current:** Yes. Text casing matches firmware; startup remains an illustrative fixed frame.
 - [x] `tools/generate_trend_atlas.py` — **Clean:** Yes · **Current:** Yes. Regenerates arrow sheets and checks pixel symmetry.
+- [x] `tools/generate_wiring_diagram.py` — **Clean:** Yes · **Current:** Yes. Renders GPIO labels from the selected configuration.
