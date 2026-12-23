@@ -24,8 +24,9 @@ static String getWeatherURL() {
   return String("https://api.open-meteo.com/v1/forecast?latitude=") +
          String(WEATHER_LATITUDE, 4) +
          "&longitude=" + String(WEATHER_LONGITUDE, 4) +
-         "&current=apparent_temperature%2Cweather_code%2Cis_day" +
-         "&hourly=apparent_temperature%2Cweather_code%2Cprecipitation_probability" +
+         "&current=apparent_temperature%2Cweather_code%2Cwind_speed_10m" +
+         "&hourly=apparent_temperature%2Cprecipitation_probability%2Cwind_speed_10m" +
+         "&wind_speed_unit=mph" +
          "&forecast_hours=13" +
          "&timezone=Europe%2FLondon";
 }
@@ -108,6 +109,40 @@ static bool fetchWeather() {
   newWeather.min12 = newWeather.max12 = newWeather.temperature;
   JsonArray hourlyTemps = doc["hourly"]["apparent_temperature"].as<JsonArray>();
   JsonArray hourlyRain = doc["hourly"]["precipitation_probability"].as<JsonArray>();
+  JsonArray hourlyWind = doc["hourly"]["wind_speed_10m"].as<JsonArray>();
+  JsonArray hourlyTimes = doc["hourly"]["time"].as<JsonArray>();
+  const char* currentTime = current["time"].as<const char*>();
+  JsonVariantConst currentWind = current["wind_speed_10m"];
+  if (currentWind.is<float>()) {
+    const float wind = currentWind.as<float>();
+    if (isfinite(wind) && wind >= 0) {
+      newWeather.windNow = wind;
+      newWeather.windNowAvailable = true;
+    }
+  }
+  // The next hourly timestamp describes the hour containing the current time.
+  size_t nextHour = hourlyTimes.size();
+  if (currentTime) {
+    for (size_t i = 0; i < hourlyTimes.size(); ++i) {
+      const char* hour = hourlyTimes[i].as<const char*>();
+      if (hour && strcmp(hour, currentTime) > 0) { nextHour = i; break; }
+    }
+  }
+  if (nextHour < hourlyRain.size() && hourlyRain[nextHour].is<float>()) {
+    const float rain = hourlyRain[nextHour].as<float>();
+    if (isfinite(rain) && rain >= 0 && rain <= 100) {
+      newWeather.rainNow = rain;
+      newWeather.rainNowAvailable = true;
+    }
+  }
+  for (size_t i = nextHour; i < hourlyWind.size() && i - nextHour < 12; ++i) {
+    if (!hourlyWind[i].is<float>()) continue;
+    const float wind = hourlyWind[i].as<float>();
+    if (!isfinite(wind) || wind < 0) continue;
+    if (!newWeather.windRangeAvailable || wind < newWeather.windMin12) newWeather.windMin12 = wind;
+    if (!newWeather.windRangeAvailable || wind > newWeather.windMax12) newWeather.windMax12 = wind;
+    newWeather.windRangeAvailable = true;
+  }
   const size_t n = hourlyTemps.size() < 13 ? hourlyTemps.size() : 13;
   for (size_t i = 0; i < n; ++i) {
     if (hourlyTemps[i].is<float>()) {

@@ -144,6 +144,19 @@ static void drawWeatherIcon(int code, int x, int y) {
   display.drawBitmap(x, y, WEATHER_SPRITES[weatherIconForCode(code)], 20, 20, SSD1306_WHITE);
 }
 
+// Keep long weather ranges on one line by reducing inter-character spacing.
+static void drawCenteredWeatherRow(const char* text, int y) {
+  const int length = strlen(text);
+  if (!length) return;
+  const int advance = min(6, max(4, SCREEN_WIDTH / length));
+  int x = (SCREEN_WIDTH - (length * advance - 1)) / 2;
+  for (int i = 0; i < length; ++i) {
+    display.setCursor(x, y);
+    display.write(text[i]);
+    x += advance;
+  }
+}
+
 static void drawStartupStatus(const char* phase, int spinnerFrame) {
   if (!oledAvailable) {
     return;
@@ -298,9 +311,9 @@ static void updateDisplay() {
     else {
       drawWeatherIcon(w.code, 3, 3);
       char temp[12]; snprintf(temp,sizeof(temp),"%.1f",w.temperature);
-      int textSize = strlen(temp)*18+17 <= SCREEN_WIDTH-26 ? 3 : 2;
+      int textSize = strlen(temp)*18+26 <= SCREEN_WIDTH-26 ? 3 : 2;
       display.setTextSize(textSize);
-      int tempWidth=strlen(temp)*6*textSize+17;
+      int tempWidth=strlen(temp)*6*textSize+8+6*textSize;
       int tempX=26+(SCREEN_WIDTH-26-tempWidth)/2;
       int tempY=textSize == 3 ? 4 : 8;
       display.setCursor(tempX,tempY); display.print(temp);
@@ -308,23 +321,31 @@ static void updateDisplay() {
       display.drawCircle(degreeX+3,tempY+2,2,SSD1306_WHITE);
       display.setCursor(degreeX+8,tempY); display.print(F("C"));
       const char* sky=getWeatherDescription(w.code);
-      const int skySize=strlen(sky)<=10 ? 2 : 1;
-      display.setTextSize(skySize);
-      int skyWidth=strlen(sky)*6*skySize;
-      display.setCursor((SCREEN_WIDTH-skyWidth)/2,29); display.print(sky);
+      display.setTextSize(1);
+      display.setCursor((SCREEN_WIDTH-(int)strlen(sky)*6)/2,28); display.print(sky);
       int lo=(int)roundf(w.min12), hi=(int)roundf(w.max12);
       int rainLo=(int)roundf(w.rainMin12), rainHi=(int)roundf(w.rainMax12);
-      char tempRange[16], rainRange[16];
-      if (lo==hi) snprintf(tempRange,sizeof(tempRange),"%d",lo);
-      else snprintf(tempRange,sizeof(tempRange),"%d-%d",lo,hi);
+      char tempRange[16], rainRange[16], rainNow[16], windNow[20], windRange[24];
+      if (lo==hi) snprintf(tempRange,sizeof(tempRange),"%dC",lo);
+      else snprintf(tempRange,sizeof(tempRange),"%d-%dC",lo,hi);
       if (!w.rainAvailable) snprintf(rainRange,sizeof(rainRange),"--%%");
       else if (rainLo==rainHi) snprintf(rainRange,sizeof(rainRange),"%d%%",rainLo);
       else snprintf(rainRange,sizeof(rainRange),"%d-%d%%",rainLo,rainHi);
-      display.setTextSize(1); display.setCursor(4,55); display.print(tempRange);
-      int degreeSmall=display.getCursorX();
-      display.drawCircle(degreeSmall+2,56,1,SSD1306_WHITE);
-      display.setCursor(degreeSmall+5,55); display.print(F("C"));
-      display.setCursor(SCREEN_WIDTH-4-strlen(rainRange)*6,55); display.print(rainRange);
+      if (w.rainNowAvailable) snprintf(rainNow,sizeof(rainNow),"%d%%",(int)roundf(w.rainNow));
+      else snprintf(rainNow,sizeof(rainNow),"--%%");
+      if (w.windNowAvailable) snprintf(windNow,sizeof(windNow),"%dmph",(int)roundf(w.windNow));
+      else snprintf(windNow,sizeof(windNow),"--mph");
+      if (!w.windRangeAvailable) snprintf(windRange,sizeof(windRange),"--mph");
+      else {
+        int a=(int)roundf(w.windMin12), b=(int)roundf(w.windMax12);
+        if (a==b) snprintf(windRange,sizeof(windRange),"%dmph",a);
+        else snprintf(windRange,sizeof(windRange),"%d-%dmph",a,b);
+      }
+      char currentRow[40], summary[64];
+      snprintf(currentRow,sizeof(currentRow),"%s %s",rainNow,windNow);
+      snprintf(summary,sizeof(summary),"%s %s %s",tempRange,rainRange,windRange);
+      drawCenteredWeatherRow(currentRow,38);
+      drawCenteredWeatherRow(summary,54);
     }
     display.display(); return;
   }

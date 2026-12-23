@@ -3,7 +3,6 @@
 from pathlib import Path
 import struct
 import zlib
-from generate_oled_previews import FONT
 
 ROOT = Path(__file__).resolve().parent.parent
 TILE_W, TILE_H = 20, 20
@@ -96,12 +95,11 @@ def main():
         if 0 <= x < pw and 0 <= y < ph:
             i = (y*pw+x)*4
             preview[i:i+4] = bytes((*color, 255))
+    from generate_glyph_atlas import small_glyph
     def label(text, x, y):
         for ch in text:
-            for yy, bits in enumerate(FONT.get(ch, FONT[' '])):
-                for xx in range(5):
-                    if bits & (1 << (4-xx)):
-                        pixel(x+xx, y+yy, (155, 180, 200))
+            for xx, yy in small_glyph(ch):
+                pixel(x+xx, y+yy, (155, 180, 200))
             x += 6
     for col, (trend, name) in enumerate(zip((5, 4, 3, 2, 1), ('UP','NE','RIGHT','SE','DOWN'))):
         label(name, col*34+(34-(len(name)*6-1))//2, 25)
