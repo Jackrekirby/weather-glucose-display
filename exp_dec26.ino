@@ -484,6 +484,8 @@ void weatherTask(void* parameter) {
   bool wasConnected = false;
   unsigned long nextAttempt = 0;
   unsigned long nextReconnectLog = 0;
+  bool fetchImmediately = true;
+  bool reconnectImmediately = true;
 
   Serial.println(F("[WIFI] Weather task started"));
 
@@ -502,16 +504,17 @@ void weatherTask(void* parameter) {
       Serial.println(F("[WIFI] Connected"));
       Serial.printf("[WIFI] IP address: %s\n", WiFi.localIP().toString().c_str());
       Serial.printf("[WIFI] Signal strength: %d dBm\n", WiFi.RSSI());
-      nextAttempt = 0; // Fetch immediately after connection.
+      fetchImmediately = true;
     } else if (!connected && wasConnected) {
       Serial.println(F("[WIFI] Connection lost"));
-      nextAttempt = 0;
+      reconnectImmediately = true;
     }
 
     wasConnected = connected;
 
     if (connected) {
-      if ((long)(millis() - nextAttempt) >= 0) {
+      if (fetchImmediately || (long)(millis() - nextAttempt) >= 0) {
+        fetchImmediately = false;
         const bool success = fetchWeather();
         const unsigned long waitMs = success
           ? WEATHER_INTERVAL
@@ -522,12 +525,12 @@ void weatherTask(void* parameter) {
                       waitMs / 1000UL);
       }
     } else {
-      if ((long)(millis() - nextReconnectLog) >= 0) {
+      if (reconnectImmediately || (long)(millis() - nextReconnectLog) >= 0) {
+        reconnectImmediately = false;
         Serial.printf("[WIFI] Not connected (status %d). Retrying connection...\n",
                       (int)WiFi.status());
         WiFi.reconnect();
         nextReconnectLog = millis() + WEATHER_RETRY_INTERVAL;
-        nextAttempt = nextReconnectLog;
       }
     }
 
