@@ -9,6 +9,12 @@ Arduino sketch for a 128×64 SSD1306 display with Wi-Fi weather forecasts, local
 3. Install the libraries listed below using Arduino Library Manager.
 4. Open `exp_dec26.ino` and upload the sketch. The sketch uses LittleFS for the rolling glucose history.
 
+## Page button
+
+Connect a normally open tactile button between GPIO 5 and GND. The sketch enables the internal pull-up, so no external resistor is required. Place the switch across the breadboard centre gap and connect one leg from each switched side. Check continuity if the leg pairs are unclear.
+
+Each press cycles Time, Weather and Glucose. Adjust `BUTTON_PIN` and `BUTTON_DEBOUNCE_MS` in `config.h` as needed.
+
 ## Arduino libraries
 
 Install these libraries:

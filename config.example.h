@@ -47,6 +47,8 @@
 
 #define DISPLAY_INTERVAL 500UL
 #define OLED_CONTRAST    128  // 0 (dimmest) to 255 (brightest)
+#define BUTTON_PIN       5
+#define BUTTON_DEBOUNCE_MS 35UL
 
 // ==========================================
 // WEATHER SETTINGS

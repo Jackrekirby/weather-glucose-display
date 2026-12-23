@@ -41,6 +41,28 @@ unsigned long lastLedUpdate = 0;
 unsigned long lastDisplayUpdate = 0;
 bool oledAvailable = false;
 unsigned long startupStatusStartedAt = 0;
+enum DisplayPage { PAGE_TIME, PAGE_WEATHER, PAGE_GLUCOSE };
+DisplayPage displayPage = PAGE_TIME;
+unsigned long buttonChangedAt = 0;
+int lastButtonRaw = HIGH, buttonStable = HIGH;
+struct GlucoseData;
+
+void updateButtonPage() {
+  const unsigned long now = millis();
+  const int raw = digitalRead(BUTTON_PIN);
+  if (raw != lastButtonRaw) {
+    lastButtonRaw = raw;
+    buttonChangedAt = now;
+  }
+  if (now - buttonChangedAt < BUTTON_DEBOUNCE_MS || raw == buttonStable) return;
+  buttonStable = raw;
+  Serial.printf("[BUTTON] GPIO %d: %s\n", BUTTON_PIN, raw == LOW ? "pressed" : "released");
+  if (raw == LOW) {
+    displayPage = static_cast<DisplayPage>((displayPage + 1) % 3);
+    lastDisplayUpdate = now - DISPLAY_INTERVAL;
+    Serial.printf("[DISPLAY] Button: page %d\n", (int)displayPage);
+  }
+}
 
 // Startup readiness flags, updated by the background tasks.
 volatile bool internetReady = false;
@@ -78,7 +100,7 @@ volatile unsigned long libreNextReadingAt = 0;
 struct WeatherData {
   float temperature = 0.0f;
   int code = -1;
-  float min12 = 0.0f, max12 = 0.0f, rainChance12 = 0.0f;
+  float min12 = 0.0f, max12 = 0.0f, rainMin12 = 0.0f, rainMax12 = 0.0f;
   bool valid = false;
 };
 
@@ -314,15 +336,23 @@ bool fetchWeather() {
   JsonArray hourlyTemps = doc["hourly"]["apparent_temperature"].as<JsonArray>();
   JsonArray hourlyRain = doc["hourly"]["precipitation_probability"].as<JsonArray>();
   const size_t n = hourlyTemps.size() < 13 ? hourlyTemps.size() : 13;
-  float rainMax = 0.0f;
-  for (size_t i = 1; i < n; ++i) {
-    const float t = hourlyTemps[i].as<float>();
-    if (t < newWeather.min12) newWeather.min12 = t;
-    if (t > newWeather.max12) newWeather.max12 = t;
-    if (i < hourlyRain.size() && hourlyRain[i].is<float>() && hourlyRain[i].as<float>() > rainMax)
-      rainMax = hourlyRain[i].as<float>();
+  float rainMin = 100.0f, rainMax = 0.0f;
+  bool haveRain = false;
+  for (size_t i = 0; i < n; ++i) {
+    if (!hourlyTemps[i].isNull()) {
+      const float t = hourlyTemps[i].as<float>();
+      if (t < newWeather.min12) newWeather.min12 = t;
+      if (t > newWeather.max12) newWeather.max12 = t;
+    }
+    if (i < hourlyRain.size() && !hourlyRain[i].isNull()) {
+      const float r = hourlyRain[i].as<float>();
+      if (r < rainMin) rainMin = r;
+      if (r > rainMax) rainMax = r;
+      haveRain = true;
+    }
   }
-  newWeather.rainChance12 = rainMax;
+  newWeather.rainMin12 = haveRain ? rainMin : 0;
+  newWeather.rainMax12 = haveRain ? rainMax : 0;
   newWeather.valid = isfinite(newWeather.temperature) &&
                      newWeather.code >= 0 && newWeather.code <= 99;
 
@@ -531,6 +561,7 @@ time_t parseLibreTimestamp(const char* text) {
   struct tm value = {};
   value.tm_year = year - 1900; value.tm_mon = month - 1; value.tm_mday = day;
   value.tm_hour = hour; value.tm_min = minute; value.tm_sec = second;
+  value.tm_isdst = -1;
   return mktime(&value);
 }
 
@@ -752,135 +783,138 @@ void startupStatusSequence() {
 
 void updateDisplay() {
   const unsigned long now = millis();
-
-  if (now - lastDisplayUpdate < DISPLAY_INTERVAL) {
-    return;
-  }
+  if (now - lastDisplayUpdate < DISPLAY_INTERVAL || !oledAvailable) return;
   lastDisplayUpdate = now;
-
-  if (!oledAvailable) {
-    return;
-  }
-
   display.clearDisplay();
   display.setTextColor(SSD1306_WHITE);
-
-  struct tm timeinfo;
-
   display.setTextSize(1);
-  if (getLocalTime(&timeinfo, 0)) {
-    char timeString[9], dateString[16];
-    strftime(timeString, sizeof(timeString), "%H:%M:%S", &timeinfo);
-    strftime(dateString, sizeof(dateString), "%a %d %b", &timeinfo);
-    display.setCursor(0, 0); display.print(timeString);
-    int16_t x1,y1; uint16_t w,h;
-    display.getTextBounds(dateString,0,0,&x1,&y1,&w,&h);
-    display.setCursor(SCREEN_WIDTH-w,0); display.print(dateString);
-  } else {
-    display.setCursor(0,0); display.print(F("--:--:--"));
-    display.setCursor(78,0); display.print(F("-- ---"));
+
+  if (displayPage == PAGE_TIME) {
+    struct tm local;
+    char clockText[9] = "--:--:--", dateText[24] = "Waiting for time";
+    if (getLocalTime(&local, 0)) {
+      strftime(clockText, sizeof(clockText), "%H:%M:%S", &local);
+      strftime(dateText, sizeof(dateText), "%a %d %b", &local);
+    }
+    const int clockWidth=6*17+2*8;
+    int clockX=(SCREEN_WIDTH-clockWidth)/2;
+    display.setTextSize(3);
+    for (int i=0; clockText[i]; ++i) {
+      if (clockText[i] == ':') {
+        display.fillRect(clockX+2,20,3,3,SSD1306_WHITE);
+        display.fillRect(clockX+2,29,3,3,SSD1306_WHITE);
+        clockX += 8;
+      } else {
+        display.setCursor(clockX,14); display.write(clockText[i]);
+        clockX += 17;
+      }
+    }
+    display.setTextSize(strlen(dateText)>10 ? 1 : 2);
+    int16_t x,y; uint16_t w,h;
+    display.getTextBounds(dateText,0,0,&x,&y,&w,&h);
+    display.setCursor((SCREEN_WIDTH-w)/2,42); display.print(dateText);
+    display.display(); return;
   }
-  display.drawLine(0, 9, 127, 9, SSD1306_WHITE);
 
-  WeatherData currentWeather;
-  portENTER_CRITICAL(&weatherMux);
-  currentWeather = weather;
-  portEXIT_CRITICAL(&weatherMux);
+  if (displayPage == PAGE_WEATHER) {
+    WeatherData w;
+    portENTER_CRITICAL(&weatherMux); w = weather; portEXIT_CRITICAL(&weatherMux);
+    if (!w.valid) { display.setCursor(0,0); display.print(F("Weather pending")); }
+    else {
+      drawTinyWeather(w.code, 4, 8);
+      char temp[12]; snprintf(temp,sizeof(temp),"%.1f",w.temperature);
+      display.setTextSize(3);
+      int tempWidth=strlen(temp)*18+17, tempX=(SCREEN_WIDTH-tempWidth)/2;
+      display.setCursor(tempX,4); display.print(temp);
+      int degreeX=display.getCursorX();
+      display.drawCircle(degreeX+3,6,2,SSD1306_WHITE);
+      display.setCursor(degreeX+8,4); display.print(F("C"));
+      const char* sky=getWeatherDescription(w.code);
+      const int skySize=strlen(sky)<=10 ? 2 : 1;
+      display.setTextSize(skySize);
+      int skyWidth=strlen(sky)*6*skySize;
+      display.setCursor((SCREEN_WIDTH-skyWidth)/2,29); display.print(sky);
+      int lo=(int)roundf(w.min12), hi=(int)roundf(w.max12);
+      int rainLo=(int)roundf(w.rainMin12), rainHi=(int)roundf(w.rainMax12);
+      char tempRange[16], rainRange[16];
+      if (lo==hi) snprintf(tempRange,sizeof(tempRange),"%d",lo);
+      else snprintf(tempRange,sizeof(tempRange),"%d-%d",lo,hi);
+      if (rainLo==rainHi) snprintf(rainRange,sizeof(rainRange),"%d%%",rainLo);
+      else snprintf(rainRange,sizeof(rainRange),"%d-%d%%",rainLo,rainHi);
+      display.setTextSize(1); display.setCursor(4,55); display.print(tempRange);
+      int degreeSmall=display.getCursorX();
+      display.drawCircle(degreeSmall+2,56,1,SSD1306_WHITE);
+      display.setCursor(degreeSmall+5,55); display.print(F("C"));
+      display.setCursor(SCREEN_WIDTH-4-strlen(rainRange)*6,55); display.print(rainRange);
+    }
+    display.display(); return;
+  }
 
-  GlucoseData currentGlucose;
-  portENTER_CRITICAL(&glucoseMux);
-  currentGlucose = glucose;
-  portEXIT_CRITICAL(&glucoseMux);
-  const time_t nowEpoch=time(nullptr);
-  time_t firstEpoch=nowEpoch;
-  const time_t cutoff=nowEpoch-8*3600;
+  GlucoseData g;
+  portENTER_CRITICAL(&glucoseMux); g = glucose; portEXIT_CRITICAL(&glucoseMux);
+  const time_t nowEpoch = time(nullptr), cutoff = nowEpoch - 8*3600;
+  time_t firstEpoch = nowEpoch;
+  size_t count = 0;
   portENTER_CRITICAL(&historyMux);
-  for(size_t i=0;i<historyCount;i++) {
+  for (size_t i=0; i<historyCount; ++i) {
     size_t idx=(historyHead+HISTORY_CAPACITY-historyCount+i)%HISTORY_CAPACITY;
-    if(glucoseHistory[idx].epoch >= (uint32_t)cutoff) { firstEpoch=glucoseHistory[idx].epoch; break; }
+    if (nowEpoch > 1700000000 && glucoseHistory[idx].epoch >= cutoff && glucoseHistory[idx].epoch <= nowEpoch)
+      displayHistory[count++] = glucoseHistory[idx];
   }
   portEXIT_CRITICAL(&historyMux);
-  const unsigned long spanSeconds=nowEpoch>firstEpoch?nowEpoch-firstEpoch:0;
-  const unsigned long graphSeconds=spanSeconds>=4*3600?8*3600UL:
-    spanSeconds>=2*3600?4*3600UL:spanSeconds>=1*3600?2*3600UL:1*3600UL;
+  if (count) firstEpoch = displayHistory[0].epoch;
+  const unsigned long span = nowEpoch > firstEpoch ? nowEpoch-firstEpoch : 0;
+  const unsigned long hours = span >= 4*3600 ? 8 : span >= 2*3600 ? 4 : span >= 3600 ? 2 : 1;
+  const unsigned long seconds = hours*3600UL;
+  const int gx=4, gy=15, gw=120, gh=40;
+  const time_t graphStart=nowEpoch-seconds;
 
-  display.setTextSize(1);
-  display.setCursor(0,11);
-  if (currentGlucose.valid) display.print(currentGlucose.mmolL,1);
-  else display.print(F("--.-"));
-  // Compact trend arrow on the same baseline as the current value.
-  const int ax=29, ay=14;
-  if(currentGlucose.trend==1 || currentGlucose.trend==5) {
-    const bool down=currentGlucose.trend==1;
-    const int tipY=down?ay+4:ay-4, baseY=down?ay:ay;
-    display.drawLine(ax+4,baseY,ax+4,tipY,SSD1306_WHITE);
-    display.fillTriangle(ax+4,tipY,ax+1,tipY+(down?-3:3),ax+7,tipY+(down?-3:3),SSD1306_WHITE);
-  } else if(currentGlucose.trend>=2 && currentGlucose.trend<=4) {
-    const int tipX=ax+8, tipY=ay+(currentGlucose.trend==2?3:currentGlucose.trend==4?-3:0);
-    display.drawLine(ax,ay,tipX,tipY,SSD1306_WHITE);
-    display.fillTriangle(tipX,tipY,tipX-3,tipY-2,tipX-3,tipY+2,SSD1306_WHITE);
+  display.setCursor(0,0);
+  if (g.valid) display.print(g.mmolL,1); else display.print(F("--.-"));
+  if (g.valid && g.trend >= 1 && g.trend <= 5) {
+    switch (g.trend) {
+      case 1: display.fillTriangle(33,7,30,3,36,3,SSD1306_WHITE); break;
+      case 2: display.fillTriangle(37,7,31,7,37,1,SSD1306_WHITE); break;
+      case 3: display.fillTriangle(38,4,33,1,33,7,SSD1306_WHITE); break;
+      case 4: display.fillTriangle(37,0,31,0,37,6,SSD1306_WHITE); break;
+      case 5: display.fillTriangle(33,0,30,4,36,4,SSD1306_WHITE); break;
+    }
   }
-  display.setCursor(42,11); display.print(F("0-20"));
-  display.setCursor(72,11); display.print((unsigned long)(graphSeconds/3600)); display.print(F("h"));
-  unsigned long remaining=0;
-  if(libreNextReadingAt && (long)(libreNextReadingAt-millis())>0)
-    remaining=(libreNextReadingAt-millis()+999UL)/1000UL;
-  display.setCursor(94,11);
-  if(libreNextReadingAt) { display.print(remaining); display.print(F("s")); }
-  else display.print(F("--s"));
-  if (currentGlucose.valid && time(nullptr)>currentGlucose.timestamp &&
-      time(nullptr)-currentGlucose.timestamp>600) {
-    display.setCursor(47,12); display.print(F("STALE"));
-  }
+  display.setCursor(44,0); display.print(hours); display.print(F("h"));
+  display.setCursor(65,0); display.print(F("0-20"));
+  char countdown[16] = "--s";
+  const unsigned long nextReading = libreNextReadingAt;
+  const long remaining = (long)(nextReading - now);
+  if (nextReading) snprintf(countdown,sizeof(countdown),"%lus",
+                            remaining > 0 ? ((unsigned long)remaining+999)/1000 : 0UL);
+  display.setCursor(SCREEN_WIDTH-(int)strlen(countdown)*6,0); display.print(countdown);
 
-  // Plot last eight hours, with 0..20 mmol/L mapped to the graph height.
-  const int gx=2, gy=22, gw=124, gh=23;
-  display.drawLine(gx,gy,gx,gy+gh,SSD1306_WHITE);
-  // Y ticks at 0, 5, 10, 15 and 20 mmol/L.
-  for(int tick=0;tick<=4;tick++) {
-    int ty=gy+gh-(tick*gh/4);
-    display.drawLine(gx-2,ty,gx+2,ty,SSD1306_WHITE);
+  // Each side alternates at the same intervals as the graph scale.
+  const int left=1, right=126, top=12, bottom=58;
+  const int xSegment=gw/4;  // 15 min, 30 min, 1 h or 2 h
+  for (int segment=0; segment<4; ++segment) {
+    int x=gx+segment*xSegment;
+    if (segment%2 == 0) display.fillRect(x,top,xSegment,2,SSD1306_WHITE);
+    else display.fillRect(x,bottom-1,xSegment,2,SSD1306_WHITE);
   }
-  // X ticks at quarter points; the existing footer separator is the x baseline.
-  for(int tick=0;tick<=4;tick++) {
-    int tx=gx+(tick*gw/4);
-    display.drawLine(tx,47,tx,50,SSD1306_WHITE);
+  const int ySegment=gh/4;  // 5 mmol/L at 0.5 mmol/L per pixel
+  for (int segment=0; segment<4; ++segment) {
+    int y=gy+gh-(segment+1)*ySegment;
+    if (segment%2 == 0) display.fillRect(left,y,2,ySegment,SSD1306_WHITE);
+    else display.fillRect(right-1,y,2,ySegment,SSD1306_WHITE);
   }
-  size_t count=0;
-  portENTER_CRITICAL(&historyMux);
-  for(size_t i=0;i<historyCount;i++) {
-    size_t idx=(historyHead+HISTORY_CAPACITY-historyCount+i)%HISTORY_CAPACITY;
-    if(glucoseHistory[idx].epoch >= (uint32_t)cutoff) displayHistory[count++]=glucoseHistory[idx];
+  for (size_t i=0;i<count;++i) {
+    if (displayHistory[i].epoch < graphStart) continue;
+    int x=gx+(int)(((int64_t)displayHistory[i].epoch-graphStart)*gw/seconds);
+    int y=gy+gh-(int)lroundf(displayHistory[i].tenths/5.0f);
+    y=constrain(y,gy,gy+gh); x=constrain(x,gx,gx+gw);
+    display.drawPixel(x,y,SSD1306_WHITE);
+    if (i && displayHistory[i-1].epoch >= graphStart) {
+      int px=gx+(int)(((int64_t)displayHistory[i-1].epoch-graphStart)*gw/seconds);
+      int py=gy+gh-(int)lroundf(displayHistory[i-1].tenths/5.0f);
+      display.drawLine(constrain(px,gx,gx+gw),constrain(py,gy,gy+gh),x,y,SSD1306_WHITE);
+    }
   }
-  portEXIT_CRITICAL(&historyMux);
-  const time_t graphStart=nowEpoch-graphSeconds;
-  if(count==1) {
-    int y=gy+gh-(int)lroundf((displayHistory[0].tenths/10.0f)/20.0f*gh);
-    if(displayHistory[0].epoch>=graphStart) display.drawPixel(gx+gw,y,SSD1306_WHITE);
-  }
-  for(size_t i=1;i<count;i++) {
-    if(displayHistory[i].epoch<graphStart) continue;
-    int x0=gx+(int)((((int64_t)displayHistory[i-1].epoch-graphStart)*gw)/graphSeconds);
-    int x1=gx+(int)((((int64_t)displayHistory[i].epoch-graphStart)*gw)/graphSeconds);
-    int y0=gy+gh-(int)lroundf((displayHistory[i-1].tenths/10.0f)/20.0f*gh);
-    int y1=gy+gh-(int)lroundf((displayHistory[i].tenths/10.0f)/20.0f*gh);
-    display.drawLine(constrain(x0,gx,gx+gw),constrain(y0,gy,gy+gh),
-                     constrain(x1,gx,gx+gw),constrain(y1,gy,gy+gh),SSD1306_WHITE);
-  }
-
-  display.drawLine(0,48,127,48,SSD1306_WHITE); // lower graph boundary and footer separator
-  if(currentWeather.valid) {
-    drawTinyWeather(currentWeather.code,1,51);
-    display.setCursor(12,52); display.print(currentWeather.temperature,1); display.print(F("C"));
-    display.setCursor(50,52);
-    display.print((int)roundf(currentWeather.min12)); display.print(F("-") );
-    display.print((int)roundf(currentWeather.max12)); display.print(F("C"));
-    display.setCursor(100,52);
-    display.print((int)roundf(currentWeather.rainChance12)); display.print(F("%"));
-  } else {
-    display.setCursor(0,52); display.print(F("WEATHER --"));
-  }
-
   display.display();
 }
 
@@ -901,6 +935,7 @@ void setupTime() {
 void setup() {
   Serial.begin(115200);
   delay(500);
+  pinMode(BUTTON_PIN, INPUT_PULLUP);
   loadHistory();
 
   Serial.println();
@@ -981,6 +1016,7 @@ void setup() {
 
 void loop() {
   updateLed();
+  updateButtonPage();
 
   if (!timeReady) {
     struct tm timeinfo;
