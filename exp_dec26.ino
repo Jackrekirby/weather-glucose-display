@@ -1022,8 +1022,10 @@ void updateDisplay() {
     for (int a=0; a<2; ++a) {
       const time_t target=reference-ages[a]*60;
       int best=-1;
-      long distance=301;
+      // Require a distinct earlier measurement within two minutes of the target.
+      long distance=121;
       for (size_t i=0; i<count; ++i) {
+        if ((time_t)displayHistory[i].epoch >= reference) continue;
         long delta=labs((long)((time_t)displayHistory[i].epoch-target));
         if (delta<distance) { distance=delta; best=(int)i; }
       }
