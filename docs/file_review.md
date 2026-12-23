@@ -18,8 +18,8 @@ hardware were not exercised in this review.
    Boundary selection is covered by host tests.
 3. **Weather descriptions — resolved.** Each supported code has a distinct,
    OLED-sized description, including freezing conditions and hail.
-4. **Small maintenance items** — remove or use the unused boot animation settings,
-   tidy the startup arguments and graph comment, and align preview text casing.
+4. **Small maintenance items** — unused boot animation settings and the startup
+   argument were removed. Graph comments and preview casing remain to be tidied.
 
 ## Verification
 
@@ -54,7 +54,7 @@ hardware were not exercised in this review.
 - [x] `docs/previews/startup_preview.png` — **Clean:** Yes · **Current:** Illustrative. Shows one fixed startup phase; the device advances through phases.
 - [x] `docs/previews/time_preview.png` — **Clean:** Yes · **Current:** Yes. Valid enlarged PNG generated from the preview script.
 - [x] `docs/previews/weather_preview.png` — **Clean:** Yes · **Current:** Yes. Valid enlarged PNG generated from the preview script.
-- [x] `firmware/weather_glucose_display/config.example.h` — **Clean:** Review · **Current:** Review. BOOT_ANIMATION_FRAMES and BOOT_ANIMATION_DELAY are unused; remove or document them.
+- [x] `firmware/weather_glucose_display/config.example.h` — **Clean:** Yes · **Current:** Yes. Removed unused boot animation frame and delay settings.
 - [x] `firmware/weather_glucose_display/diagnostics.cpp` — **Clean:** Yes · **Current:** Yes. Periodic status summary matches the current logging format.
 - [x] `firmware/weather_glucose_display/diagnostics.h` — **Clean:** Yes · **Current:** Yes. Small interface matches its implementation.
 - [x] `firmware/weather_glucose_display/display_core.h` — **Clean:** Yes · **Current:** Yes. Duplicate detection precedes insertion; finding 1 is resolved.
@@ -64,7 +64,7 @@ hardware were not exercised in this review.
 - [x] `firmware/weather_glucose_display/history.h` — **Clean:** Yes · **Current:** Yes. Public history interface matches callers.
 - [x] `firmware/weather_glucose_display/led.cpp` — **Clean:** Review · **Current:** Yes. Redundant page check and uneven indentation in the glucose branch.
 - [x] `firmware/weather_glucose_display/led.h` — **Clean:** Yes · **Current:** Yes. Small interface matches its implementation.
-- [x] `firmware/weather_glucose_display/screen.cpp` — **Clean:** Review · **Current:** Review. Unused startup frame argument, implicit final spinner coordinate and outdated graph comment; see findings 3–4.
+- [x] `firmware/weather_glucose_display/screen.cpp` — **Clean:** Review · **Current:** Review. Startup argument removed; graph comment remains to be updated.
 - [x] `firmware/weather_glucose_display/screen.h` — **Clean:** Yes · **Current:** Yes. Page enum and screen interface match the implementation.
 - [x] `firmware/weather_glucose_display/station_log.cpp` — **Clean:** Yes · **Current:** Yes. Key-value output and level filtering match the documented format.
 - [x] `firmware/weather_glucose_display/station_log.h` — **Clean:** Yes · **Current:** Yes. Field overloads and logging macros match their callers.

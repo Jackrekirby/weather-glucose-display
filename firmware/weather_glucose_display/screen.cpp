@@ -30,7 +30,7 @@ static unsigned long startupStatusStartedAt = 0;
 #define OLED_DIM_AFTER_MS 30000UL
 #endif
 
-static void drawStartupStatus(const char* phase, int spinnerFrame);
+static void drawStartupStatus(const char* phase);
 
 bool screenAvailable() {
   return oledAvailable;
@@ -59,7 +59,7 @@ void beginStartupStatus() {
   if (BOOT_ANIMATION_ENABLED) {
     startupStatusStartedAt = millis();
     startupStatusActive = oledAvailable;
-    if (startupStatusActive) drawStartupStatus("INTERNET", 0);
+    if (startupStatusActive) drawStartupStatus("INTERNET");
   }
 }
 
@@ -157,7 +157,7 @@ static void drawCenteredWeatherRow(const char* text, int y) {
   }
 }
 
-static void drawStartupStatus(const char* phase, int spinnerFrame) {
+static void drawStartupStatus(const char* phase) {
   if (!oledAvailable) {
     return;
   }
@@ -241,7 +241,7 @@ static void updateStartupStatus() {
     return;
   }
   if (!lastFrame || now - lastFrame >= 100) {
-    drawStartupStatus(phases[stage], 0);
+    drawStartupStatus(phases[stage]);
     lastFrame = now;
   }
 }

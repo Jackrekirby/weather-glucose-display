@@ -96,7 +96,5 @@
 // ==========================================
 
 #define BOOT_ANIMATION_ENABLED true
-#define BOOT_ANIMATION_FRAMES  40
-#define BOOT_ANIMATION_DELAY   50
 
 #endif
