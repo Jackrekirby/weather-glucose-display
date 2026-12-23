@@ -158,16 +158,36 @@ void addHistory(const GlucoseData& point) {
   static bool savedThisBoot = false;
   size_t savedCount, savedHead;
   portENTER_CRITICAL(&historyMux);
-  if (historyCount) {
-    const size_t newest = (historyHead + HISTORY_CAPACITY - 1) % HISTORY_CAPACITY;
-    if (glucoseHistory[newest].epoch == (uint32_t)point.timestamp) {
+  const uint32_t epoch = (uint32_t)point.timestamp;
+  // Locate duplicates before changing the ring, including older arrivals.
+  for (size_t i = 0; i < historyCount; ++i) {
+    const size_t idx = (historyHead + HISTORY_CAPACITY - 1 - i) % HISTORY_CAPACITY;
+    if (glucoseHistory[idx].epoch == epoch) {
       portEXIT_CRITICAL(&historyMux);
       return;
     }
+    if (glucoseHistory[idx].epoch < epoch) break;
   }
-  glucoseHistory[historyHead] = {(int16_t)lroundf(point.mmolL * 10.0f), (uint32_t)point.timestamp};
+  if (historyCount == HISTORY_CAPACITY) {
+    const size_t oldest = historyHead;
+    if (epoch <= glucoseHistory[oldest].epoch) {
+      portEXIT_CRITICAL(&historyMux);
+      return;
+    }
+    --historyCount; // Drop the oldest point to make room.
+  }
+  size_t position = historyHead;
+  size_t shifted = 0;
+  while (shifted < historyCount) {
+    const size_t previous = (position + HISTORY_CAPACITY - 1) % HISTORY_CAPACITY;
+    if (glucoseHistory[previous].epoch <= epoch) break;
+    glucoseHistory[position] = glucoseHistory[previous];
+    position = previous;
+    ++shifted;
+  }
+  glucoseHistory[position] = {(int16_t)lroundf(point.mmolL * 10.0f), epoch};
   historyHead = (historyHead + 1) % HISTORY_CAPACITY;
-  if (historyCount < HISTORY_CAPACITY) ++historyCount;
+  ++historyCount;
   ++pendingPoints;
   if (savedThisBoot && pendingPoints < 5) {
     portEXIT_CRITICAL(&historyMux);
@@ -226,6 +246,22 @@ void loadHistory() {
     const size_t oldest = (historyHead + savedCapacity - historyCount) % savedCapacity;
     for (size_t i = 0; i < historyCount; ++i)
       glucoseHistory[i] = historySnapshot[(oldest + i) % savedCapacity];
+    // Older files may contain readings that arrived out of order.
+    for (size_t i = 1; i < historyCount; ++i) {
+      HistoryPoint point = glucoseHistory[i];
+      size_t j = i;
+      while (j && glucoseHistory[j - 1].epoch > point.epoch) {
+        glucoseHistory[j] = glucoseHistory[j - 1];
+        --j;
+      }
+      glucoseHistory[j] = point;
+    }
+    size_t unique = 0;
+    for (size_t i = 0; i < historyCount; ++i) {
+      if (!unique || glucoseHistory[i].epoch != glucoseHistory[unique - 1].epoch)
+        glucoseHistory[unique++] = glucoseHistory[i];
+    }
+    historyCount = unique;
     historyHead = historyCount % HISTORY_CAPACITY;
   }
   f.close();
