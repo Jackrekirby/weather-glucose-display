@@ -33,14 +33,13 @@ void updateLed() {
   if (displayPage == PAGE_GLUCOSE || displayPage == PAGE_GLUCOSE_DETAIL) {
     GlucoseData g = getGlucoseSnapshot();
     g.valid = glucoseIsFresh(g, time(nullptr));
-    if (!g.valid && (displayPage == PAGE_GLUCOSE || displayPage == PAGE_GLUCOSE_DETAIL)) {
+    if (!g.valid) {
       if (now-lastLedLogAt >= 5000) {
         lastLedLogAt=now;
         ST_LOG_DEBUG("led", "glucose_unavailable");
       }
       led.clear(); led.show(); return;
     }
-    if (g.valid) {
     uint8_t brightness=1, r=0, green=0, b=0;
     if (g.mmolL > 14) { r=255; brightness=128; }
     else if (g.mmolL < 4) { b=255; brightness=128; }
@@ -54,7 +53,6 @@ void updateLed() {
     led.setBrightness(brightness);
     led.setPixelColor(0,boardLedColor(r,green,b));
     led.show(); return;
-    }
   }
   led.setBrightness(LED_BRIGHTNESS);
   currentHue = ((uint32_t)(now % RAINBOW_PERIOD) * 65535UL) / RAINBOW_PERIOD;

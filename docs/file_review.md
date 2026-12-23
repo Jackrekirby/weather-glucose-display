@@ -18,8 +18,9 @@ hardware were not exercised in this review.
    Boundary selection is covered by host tests.
 3. **Weather descriptions — resolved.** Each supported code has a distinct,
    OLED-sized description, including freezing conditions and hail.
-4. **Small maintenance items** — unused boot animation settings and the startup
-   argument and outdated graph comment were removed. Preview casing remains.
+4. **Small maintenance items** — unused boot animation settings and arguments
+   were removed, the graph comment was corrected, and the LED branch was
+   simplified. Preview casing remains.
 
 ## Verification
 
@@ -62,7 +63,7 @@ hardware were not exercised in this review.
 - [x] `firmware/weather_glucose_display/glucose.h` — **Clean:** Yes · **Current:** Yes. Declarations match the implementation.
 - [x] `firmware/weather_glucose_display/history.cpp` — **Clean:** Yes · **Current:** Yes. Loading uses the corrected normalization.
 - [x] `firmware/weather_glucose_display/history.h` — **Clean:** Yes · **Current:** Yes. Public history interface matches callers.
-- [x] `firmware/weather_glucose_display/led.cpp` — **Clean:** Review · **Current:** Yes. Redundant page check and uneven indentation in the glucose branch.
+- [x] `firmware/weather_glucose_display/led.cpp` — **Clean:** Yes · **Current:** Yes. The glucose branch no longer repeats the page and validity checks.
 - [x] `firmware/weather_glucose_display/led.h` — **Clean:** Yes · **Current:** Yes. Small interface matches its implementation.
 - [x] `firmware/weather_glucose_display/screen.cpp` — **Clean:** Yes · **Current:** Yes. Startup arguments and graph comments match the implementation.
 - [x] `firmware/weather_glucose_display/screen.h` — **Clean:** Yes · **Current:** Yes. Page enum and screen interface match the implementation.
