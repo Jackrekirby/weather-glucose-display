@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate exact 128x64 monochrome previews of setup and main OLED screens."""
+"""Generate illustrative 128x64 previews of the current OLED layouts."""
 from pathlib import Path
 import struct, zlib
 W,H=128,64
@@ -25,38 +25,52 @@ class Canvas:
    e=2*err
    if e>=dy:err+=dy;x0+=sx
    if e<=dx:err+=dx;y0+=sy
- def text(self,s,x,y,v=255):
+ def text(self,s,x,y,v=255,scale=1):
   for ch in s.upper():
    for yy,row in enumerate(FONT.get(ch,FONT[' '])):
     for xx in range(5):
-     if row&(1<<(4-xx)):self.px(x+xx,y+yy,v)
-   x+=6
+     if row&(1<<(4-xx)):self.rect(x+xx*scale,y+yy*scale,scale,scale,v,True)
+   x+=6*scale
+ def invert(self,x,y,w,h):
+  for yy in range(y,y+h):
+   for xx in range(x,x+w):
+    if 0<=xx<W and 0<=yy<H:self.p[yy*W+xx]=255-self.p[yy*W+xx]
  def png(self,path):
   raw=b''.join(b'\0'+bytes(q for p in self.p[y*W:(y+1)*W] for q in (p,p,p)) for y in range(H))
   def chunk(t,d):return struct.pack('>I',len(d))+t+d+struct.pack('>I',zlib.crc32(t+d)&0xffffffff)
   Path(path).write_bytes(b'\x89PNG\r\n\x1a\n'+chunk(b'IHDR',struct.pack('>IIBBBBB',W,H,8,2,0,0,0))+chunk(b'IDAT',zlib.compress(raw,9))+chunk(b'IEND',b''))
-def spinner(c,frame=8):
- x,y=114,0;c.rect(x,y,10,10,255,True);c.rect(x+2,y+2,6,6,0,True);p=frame%32
- if p<8:c.rect(x+1+p,y,2,2,0,True)
- elif p<16:c.rect(x+8,y+1+p-8,2,2,0,True)
- elif p<24:c.rect(x+7-(p-16),y+8,2,2,0,True)
- else:c.rect(x,y+7-(p-24),2,2,0,True)
 def setup_image():
- c=Canvas();c.text('18S',4,3);spinner(c);c.line(4,13,123,13)
- for i,(a,b) in enumerate([('INTERNET','READY'),('TIME','READY'),('WEATHER','READY'),('LIBRE LINKUP','CONNECTING')]):
-  y=17+i*11;v=0 if i==3 else 255
-  if i==3:c.rect(4,49,120,10,255,True)
-  c.text(a,5,y,v);c.text(b,85,y,v)
+ c=Canvas()
+ c.text('18S',4,3)
+ px=[0,2,4,6,6,6,6,4,2,0,0,0]
+ py=[0,0,0,0,2,4,6,6,6,6,4,0]
+ for i,(x,y) in enumerate(zip(px,py)):
+  if (i-4)%12>=3:c.rect(116+x,y,2,2,255,True)
+ c.line(4,13,123,13)
+ for i,(label,state) in enumerate([('INTERNET','READY'),('TIME','READY'),('WEATHER','READY'),('LIBRE LINKUP','PENDING')]):
+  c.text(label,5,17+i*11);c.text(state,85,17+i*11)
+ c.invert(0,49,128,10)
  return c
+
 def main_image():
- c=Canvas();c.text('21:13:46',0,1);c.text('TUE 22 DEC',78,1);c.line(0,9,127,9);c.text('11.9',0,11)
- c.line(30,15,38,15);c.line(38,15,35,13);c.line(38,15,35,17);c.text('0-20',42,11);c.text('8H',72,11);c.text('32S',108,11)
- gx,gy,gw,gh=2,22,124,23;c.line(gx,gy,gx,gy+gh)
- for i in range(5):c.line(gx,gy+gh-i*gh//4,gx+3,gy+gh-i*gh//4);c.line(gx+i*gw//4,46,gx+i*gw//4,48)
- vals=[10,11,10,12,13,12,14,13,15,14,15,17,16,18,17,19,18,17,19,20,18,19,18,19,20,21,19,20,21,20,22,21,20,22,23,22,21,23,22,24]
- pts=[(gx+i*gw//(len(vals)-1),gy+gh-min(gh,v)) for i,v in enumerate(vals)]
+ c=Canvas()
+ c.text('11.9',78,2,scale=2)
+ c.line(96,26,108,26)
+ c.text('8H',78,38);c.text('0-20',78,47);c.text('32S',78,56)
+ # Example glucose samples, plotted over the eight-hour window.
+ values=[9.8,10.1,10.0,10.5,10.8,10.4,10.0,9.5,9.7,10.3,10.7,11.1,10.9,11.4,11.9]
+ pts=[(round(i*73/(len(values)-1)),63-round(v*63/20)) for i,v in enumerate(values)]
  for a,b in zip(pts,pts[1:]):c.line(*a,*b)
- c.line(0,48,127,48);c.text('6C',12,53);c.text('3-8C',50,53);c.text('60%',100,53)
- c.rect(2,56,7,2,255,True);c.px(3,55);c.px(6,54);c.px(8,55);return c
+ for row in range(4):
+  for col in range(4):
+   if (row+col)%2:
+    x0=col*74//4;x1=(col+1)*74//4
+    y0=row*64//4;y1=(row+1)*64//4
+    c.invert(x0,y0,x1-x0,y1-y0)
+ return c
+
 if __name__=='__main__':
- out=Path(__file__).parent;setup_image().png(out/'setup_screen.png');main_image().png(out/'main_screen.png');print(f'Wrote 128x64 PNGs in {out}')
+ out=Path(__file__).parent
+ setup_image().png(out/'setup_screen.png')
+ main_image().png(out/'main_screen.png')
+ print(f'Wrote 128x64 PNG previews in {out}')

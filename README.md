@@ -33,5 +33,5 @@ These are provided by the ESP32 Arduino core and do not need separate installati
 ## Local utilities
 
 - `examples/check_librelinkup.py` tests LibreLinkUp credentials and fetches a reading.
-- `examples/generate_oled_images.py` generates exact 128×64 setup and main screen previews.
+- `examples/generate_oled_images.py` generates illustrative 128×64 startup and glucose screen previews.
 - `mockups/` contains earlier layout and animation concepts.
