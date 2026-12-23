@@ -922,6 +922,13 @@ void updateDisplay() {
 
   GlucoseData g;
   portENTER_CRITICAL(&glucoseMux); g = glucose; portEXIT_CRITICAL(&glucoseMux);
+  // A reading is usable only while its measurement time is recent.
+  const time_t currentEpoch = time(nullptr);
+  if (currentEpoch <= 1700000000 || g.timestamp <= 0 ||
+      g.timestamp > currentEpoch ||
+      (uint64_t)(currentEpoch - g.timestamp) * 1000ULL > LIBRELINKUP_STALE_MS) {
+    g.valid = false;
+  }
   const time_t nowEpoch = time(nullptr), cutoff = nowEpoch - 8*3600;
   time_t firstEpoch = nowEpoch;
   size_t count = 0;
