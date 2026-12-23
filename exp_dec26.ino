@@ -163,18 +163,33 @@ void addHistory(const GlucoseData& point) {
   savedHead = historyHead;
   memcpy(historySnapshot, glucoseHistory, sizeof(historySnapshot));
   portEXIT_CRITICAL(&historyMux);
-  File f = LittleFS.open("/glucose.bin", "w");
-  if (f) {
-    f.write((const uint8_t*)&savedCount, sizeof(savedCount));
-    f.write((const uint8_t*)&savedHead, sizeof(savedHead));
-    f.write((const uint8_t*)historySnapshot, sizeof(historySnapshot));
-    f.close();
+  // Keep the previous complete file until the replacement is fully written.
+  File f = LittleFS.open("/glucose.tmp", "w");
+  if (!f) return;
+  const bool written =
+      f.write((const uint8_t*)&savedCount, sizeof(savedCount)) == sizeof(savedCount) &&
+      f.write((const uint8_t*)&savedHead, sizeof(savedHead)) == sizeof(savedHead) &&
+      f.write((const uint8_t*)historySnapshot, sizeof(historySnapshot)) == sizeof(historySnapshot);
+  f.close();
+  if (!written) {
+    LittleFS.remove("/glucose.tmp");
+    return;
+  }
+  if (LittleFS.exists("/glucose.bin")) {
+    LittleFS.remove("/glucose.bak");
+    if (!LittleFS.rename("/glucose.bin", "/glucose.bak")) return;
+  }
+  if (!LittleFS.rename("/glucose.tmp", "/glucose.bin")) {
+    Serial.println(F("[HISTORY] Failed to replace history file"));
   }
 }
 
 void loadHistory() {
   historyStorageReady = LittleFS.begin(true);
   if (!historyStorageReady) return;
+  // A restart between the two renames leaves the previous file in .bak.
+  if (!LittleFS.exists("/glucose.bin") && LittleFS.exists("/glucose.bak"))
+    LittleFS.rename("/glucose.bak", "/glucose.bin");
   File f = LittleFS.open("/glucose.bin", "r");
   if (!f) return;
   // Older firmware saved a 100-point ring. Read either size and reorder it
