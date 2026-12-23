@@ -10,10 +10,9 @@ hardware were not exercised in this review.
 
 ## Findings to address
 
-1. **History normalization** — `normalizeHistory` shifts entries before checking
-   for a duplicate. A host reproduction with epochs `10,20,30,40,20` returned
-   `10,20,30,30` instead of `10,20,30,40`. Check for duplicates before moving
-   entries and add a regression test.
+1. **History normalization — resolved.** The regression case with epochs
+   `10,20,30,40,20` now retains `10,20,30,40`. Duplicate detection occurs
+   before entries are moved.
 2. **Weather windows** — wind uses the next 12 hourly timestamps, while rain and
    temperature use the first 13 entries returned. Align the intended time window
    and test boundary cases.
@@ -28,8 +27,7 @@ hardware were not exercised in this review.
 - Host tests, Python syntax checks and ESP32-C6 compilation passed.
 - All PNG CRCs, SVG parsing and JSON parsing passed.
 - Atlas and preview generators ran successfully.
-- The history reproduction above is an additional check and currently fails
-  the expected behavior.
+- The history duplicate regression test passes.
 
 ## Per-file checklist
 
@@ -60,10 +58,10 @@ hardware were not exercised in this review.
 - [x] `firmware/weather_glucose_display/config.example.h` — **Clean:** Review · **Current:** Review. BOOT_ANIMATION_FRAMES and BOOT_ANIMATION_DELAY are unused; remove or document them.
 - [x] `firmware/weather_glucose_display/diagnostics.cpp` — **Clean:** Yes · **Current:** Yes. Periodic status summary matches the current logging format.
 - [x] `firmware/weather_glucose_display/diagnostics.h` — **Clean:** Yes · **Current:** Yes. Small interface matches its implementation.
-- [x] `firmware/weather_glucose_display/display_core.h` — **Clean:** Review · **Current:** Review. normalizeHistory can corrupt earlier output when a duplicate follows later points; see finding 1.
+- [x] `firmware/weather_glucose_display/display_core.h` — **Clean:** Yes · **Current:** Yes. Duplicate detection precedes insertion; finding 1 is resolved.
 - [x] `firmware/weather_glucose_display/glucose.cpp` — **Clean:** Yes · **Current:** Not live-tested. Parsing, polling and history integration reviewed; live LibreLinkUp behavior was not tested.
 - [x] `firmware/weather_glucose_display/glucose.h` — **Clean:** Yes · **Current:** Yes. Declarations match the implementation.
-- [x] `firmware/weather_glucose_display/history.cpp` — **Clean:** Yes · **Current:** Review. Loading calls normalizeHistory; duplicate recovery inherits finding 1.
+- [x] `firmware/weather_glucose_display/history.cpp` — **Clean:** Yes · **Current:** Yes. Loading uses the corrected normalization.
 - [x] `firmware/weather_glucose_display/history.h` — **Clean:** Yes · **Current:** Yes. Public history interface matches callers.
 - [x] `firmware/weather_glucose_display/led.cpp` — **Clean:** Review · **Current:** Yes. Redundant page check and uneven indentation in the glucose branch.
 - [x] `firmware/weather_glucose_display/led.h` — **Clean:** Yes · **Current:** Yes. Small interface matches its implementation.

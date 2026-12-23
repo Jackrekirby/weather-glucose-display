@@ -54,6 +54,14 @@ static void testHistory() {
   used = normalizeHistory(wrapped, 4, 4, 2, normalized);
   assert(used == 4);
   for (size_t i = 0; i < used; ++i) assert(normalized[i].epoch == (i + 1) * 10);
+  // A late duplicate must leave all previously normalized points intact.
+  HistoryPoint duplicate[] = {{50, 10}, {51, 20}, {52, 30}, {53, 40}, {99, 20}};
+  used = normalizeHistory(duplicate, 5, 5, 0, normalized);
+  assert(used == 4);
+  for (size_t i = 0; i < used; ++i) {
+    assert(normalized[i].epoch == (i + 1) * 10);
+    assert(normalized[i].tenths == 50 + (int)i);
+  }
 }
 
 static void testTime() {

@@ -55,12 +55,10 @@ inline size_t normalizeHistory(const HistoryPoint* input, size_t capacity,
     HistoryPoint point = input[(head + capacity - count + i) % capacity];
     if (!point.epoch || point.tenths <= 0) continue;
     size_t j = used;
-    while (j && output[j - 1].epoch > point.epoch) {
-      output[j] = output[j - 1];
-      --j;
-    }
+    while (j && output[j - 1].epoch > point.epoch) --j;
     if ((j && output[j - 1].epoch == point.epoch) ||
         (j < used && output[j].epoch == point.epoch)) continue;
+    for (size_t k = used; k > j; --k) output[k] = output[k - 1];
     output[j] = point;
     ++used;
   }
