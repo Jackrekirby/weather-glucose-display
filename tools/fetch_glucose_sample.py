@@ -10,7 +10,7 @@ import urllib.request
 from pathlib import Path
 
 
-CONFIG = Path(__file__).resolve().parent.parent / "config.h"
+CONFIG = Path(__file__).resolve().parent.parent / "firmware" / "weather_glucose_display" / "config.h"
 
 
 def config_string(name):

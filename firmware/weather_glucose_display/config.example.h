@@ -11,6 +11,9 @@
 #define WIFI_SSID       ""
 #define WIFI_PASSWORD   ""
 
+// Allow Wi-Fi startup and automatic reconnection to complete before retrying.
+#define WIFI_RECONNECT_DELAY_MS 30000UL
+
 // Weather location: Oxford, UK
 #define WEATHER_LATITUDE  51.7520
 #define WEATHER_LONGITUDE -1.2577
@@ -81,6 +84,12 @@
 #define STARTUP_TIME_TIMEOUT    15000UL
 #define STARTUP_WEATHER_TIMEOUT 25000UL
 #define STARTUP_GLUCOSE_TIMEOUT 25000UL
+
+// Log level 0=debug, 1=info, 2=warn, 3=error.
+#define STATION_LOG_LEVEL 1
+
+// Runtime diagnostic summary interval after the first minute.
+#define DIAGNOSTICS_INTERVAL_MS 30000UL
 
 // ==========================================
 // BOOT ANIMATION SETTINGS

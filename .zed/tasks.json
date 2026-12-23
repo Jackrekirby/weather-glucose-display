@@ -1,0 +1,32 @@
+[
+  {
+    "label": "Firmware: Verify",
+    "command": "./scripts/verify.sh",
+    "cwd": "${ZED_WORKTREE_ROOT}"
+  },
+  {
+    "label": "Firmware: Compile",
+    "command": "./scripts/compile.sh",
+    "cwd": "${ZED_WORKTREE_ROOT}"
+  },
+  {
+    "label": "Firmware: Upload",
+    "command": "./scripts/upload.sh",
+    "cwd": "${ZED_WORKTREE_ROOT}"
+  },
+  {
+    "label": "Firmware: Verify, upload and monitor",
+    "command": "./scripts/deploy.sh",
+    "cwd": "${ZED_WORKTREE_ROOT}"
+  },
+  {
+    "label": "Serial: List ports",
+    "command": "./scripts/ports.sh",
+    "cwd": "${ZED_WORKTREE_ROOT}"
+  },
+  {
+    "label": "Serial: Monitor and log",
+    "command": "./scripts/monitor.sh",
+    "cwd": "${ZED_WORKTREE_ROOT}"
+  }
+]

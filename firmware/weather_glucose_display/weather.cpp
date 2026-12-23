@@ -1,0 +1,211 @@
+#include "station_log.h"
+#include <Arduino.h>
+#include <WiFi.h>
+#include <WiFiClientSecure.h>
+#include <HTTPClient.h>
+#include <ArduinoJson.h>
+#include <math.h>
+#include "config.h"
+#include "weather.h"
+
+volatile bool internetReady = false;
+volatile bool weatherReady = false;
+static WeatherData weather;
+static portMUX_TYPE weatherMux = portMUX_INITIALIZER_UNLOCKED;
+
+WeatherData getWeatherSnapshot() {
+  portENTER_CRITICAL(&weatherMux);
+  WeatherData result = weather;
+  portEXIT_CRITICAL(&weatherMux);
+  return result;
+}
+
+static String getWeatherURL() {
+  return String("https://api.open-meteo.com/v1/forecast?latitude=") +
+         String(WEATHER_LATITUDE, 4) +
+         "&longitude=" + String(WEATHER_LONGITUDE, 4) +
+         "&current=apparent_temperature%2Cweather_code%2Cis_day" +
+         "&hourly=apparent_temperature%2Cweather_code%2Cprecipitation_probability" +
+         "&forecast_hours=13" +
+         "&timezone=Europe%2FLondon";
+}
+
+const char* getWeatherDescription(int code) {
+  if (code == 0) return "CLEAR";
+  if (code == 1) return "MOSTLY CLEAR";
+  if (code == 2) return "PART CLOUDY";
+  if (code == 3) return "OVERCAST";
+  if (code == 45 || code == 48) return "FOGGY";
+  if (code >= 51 && code <= 57) return "DRIZZLE";
+  if (code >= 61 && code <= 67) return "RAIN";
+  if (code >= 71 && code <= 77) return "SNOW";
+  if (code >= 80 && code <= 82) return "SHOWERS";
+  if (code == 85 || code == 86) return "SNOW SHOWERS";
+  if (code >= 95 && code <= 99) return "THUNDERSTORM";
+  return "UNKNOWN";
+}
+
+static bool fetchWeather() {
+  ST_LOG_DEBUG("weather", "request_started", logField("provider", "open_meteo"));
+
+  WiFiClientSecure client;
+
+  // TESTING NOTE: setInsecure() skips TLS certificate validation.
+  // Replace this with certificate validation before production use.
+  client.setInsecure();
+
+  HTTPClient http;
+  http.setTimeout(WEATHER_TIMEOUT);
+
+  const String url = getWeatherURL();
+
+  if (!http.begin(client, url)) {
+    ST_LOG_ERROR("weather", "request_init_failed");
+    return false;
+  }
+
+  const int httpCode = http.GET();
+  ST_LOG_DEBUG("weather", "http_response", logField("status", httpCode));
+
+  if (httpCode != HTTP_CODE_OK) {
+    ST_LOG_WARN("weather", "request_failed", logField("status", httpCode),
+                logField("reason", http.errorToString(httpCode)));
+    http.end();
+    return false;
+  }
+
+  const String payload = http.getString();
+  ST_LOG_DEBUG("weather", "response_received", logField("bytes", (unsigned int)payload.length()));
+
+  JsonDocument doc;
+  const DeserializationError jsonError = deserializeJson(doc, payload);
+
+  if (jsonError) {
+    ST_LOG_WARN("weather", "json_invalid", logField("reason", jsonError.c_str()));
+    http.end();
+    return false;
+  }
+
+  JsonVariantConst current = doc["current"];
+  if (current.isNull()) {
+    ST_LOG_WARN("weather", "current_missing");
+    http.end();
+    return false;
+  }
+
+  JsonVariantConst temperatureValue = current["apparent_temperature"];
+  JsonVariantConst codeValue = current["weather_code"];
+
+  if (!temperatureValue.is<float>() || !codeValue.is<int>()) {
+    ST_LOG_WARN("weather", "current_fields_invalid");
+    http.end();
+    return false;
+  }
+
+  WeatherData newWeather;
+  newWeather.temperature = temperatureValue.as<float>();
+  newWeather.code = codeValue.as<int>();
+  newWeather.min12 = newWeather.max12 = newWeather.temperature;
+  JsonArray hourlyTemps = doc["hourly"]["apparent_temperature"].as<JsonArray>();
+  JsonArray hourlyRain = doc["hourly"]["precipitation_probability"].as<JsonArray>();
+  const size_t n = hourlyTemps.size() < 13 ? hourlyTemps.size() : 13;
+  for (size_t i = 0; i < n; ++i) {
+    if (hourlyTemps[i].is<float>()) {
+      const float t = hourlyTemps[i].as<float>();
+      if (isfinite(t) && t < newWeather.min12) newWeather.min12 = t;
+      if (isfinite(t) && t > newWeather.max12) newWeather.max12 = t;
+    }
+  }
+  float rainMin = 100.0f, rainMax = 0.0f;
+  const size_t rainCount = hourlyRain.size() < 13 ? hourlyRain.size() : 13;
+  for (size_t i = 0; i < rainCount; ++i) {
+    if (!hourlyRain[i].is<float>()) continue;
+    const float r = hourlyRain[i].as<float>();
+    if (!isfinite(r) || r < 0 || r > 100) continue;
+    if (r < rainMin) rainMin = r;
+    if (r > rainMax) rainMax = r;
+    newWeather.rainAvailable = true;
+  }
+  newWeather.rainMin12 = rainMin;
+  newWeather.rainMax12 = rainMax;
+  newWeather.valid = isfinite(newWeather.temperature) &&
+                     newWeather.code >= 0 && newWeather.code <= 99;
+
+  http.end();
+
+  if (!newWeather.valid) {
+    ST_LOG_WARN("weather", "values_invalid", logField("code", newWeather.code));
+    return false;
+  }
+
+  newWeather.updatedAt = millis();
+  portENTER_CRITICAL(&weatherMux);
+  weather = newWeather;
+  portEXIT_CRITICAL(&weatherMux);
+  weatherReady = true;
+
+  ST_LOG_INFO("weather", "updated", logField("code", newWeather.code),
+              logField("condition", getWeatherDescription(newWeather.code)));
+  return true;
+}
+
+#ifndef WIFI_RECONNECT_DELAY_MS
+#define WIFI_RECONNECT_DELAY_MS 30000UL
+#endif
+
+void weatherTask(void* parameter) {
+  bool wasConnected = false;
+  unsigned long nextAttempt = 0;
+  // WiFi.begin() is already in progress when this task starts. Give it,
+  // and the core's automatic reconnect, time to finish before retrying.
+  unsigned long lastConnectAttemptAt = millis();
+  bool fetchImmediately = true;
+
+  ST_LOG_INFO("weather", "task_started");
+
+  for (;;) {
+    // Stop presenting old forecasts as current after two refresh intervals.
+    portENTER_CRITICAL(&weatherMux);
+    if (weather.valid && millis() - weather.updatedAt > 2UL * WEATHER_INTERVAL) {
+      weather.valid = false;
+      weatherReady = false;
+    }
+    portEXIT_CRITICAL(&weatherMux);
+    const bool connected = (WiFi.status() == WL_CONNECTED);
+    internetReady = connected;
+
+    if (connected && !wasConnected) {
+      ST_LOG_INFO("wifi", "connected", logField("rssi_dbm", WiFi.RSSI()));
+      fetchImmediately = true;
+    } else if (!connected && wasConnected) {
+      ST_LOG_WARN("wifi", "connection_lost");
+      lastConnectAttemptAt = millis();
+    }
+
+    wasConnected = connected;
+
+    if (connected) {
+      if (fetchImmediately || (long)(millis() - nextAttempt) >= 0) {
+        fetchImmediately = false;
+        const bool success = fetchWeather();
+        const unsigned long waitMs = success
+          ? WEATHER_INTERVAL
+          : WEATHER_RETRY_INTERVAL;
+        nextAttempt = millis() + waitMs;
+
+        ST_LOG_DEBUG("weather", "retry_scheduled", logField("delay_ms", waitMs),
+                     logField("last_success", success));
+      }
+    } else {
+      if (millis() - lastConnectAttemptAt >= WIFI_RECONNECT_DELAY_MS) {
+        const int status = (int)WiFi.status();
+        const bool started = WiFi.reconnect();
+        lastConnectAttemptAt = millis();
+        ST_LOG_WARN("wifi", "reconnect_requested", logField("status", status),
+                    logField("started", started));
+      }
+    }
+
+    vTaskDelay(pdMS_TO_TICKS(1000));
+  }
+}

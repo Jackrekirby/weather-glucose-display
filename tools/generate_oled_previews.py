@@ -60,17 +60,32 @@ def main_image():
  # Example glucose samples, plotted over the eight-hour window.
  values=[9.8,10.1,10.0,10.5,10.8,10.4,10.0,9.5,9.7,10.3,10.7,11.1,10.9,11.4,11.9]
  pts=[(round(i*73/(len(values)-1)),63-round(v*63/20)) for i,v in enumerate(values)]
- for a,b in zip(pts,pts[1:]):c.line(*a,*b)
- for row in range(4):
-  for col in range(4):
-   if (row+col)%2:
-    x0=col*74//4;x1=(col+1)*74//4
-    y0=row*64//4;y1=(row+1)*64//4
-    c.invert(x0,y0,x1-x0,y1-y0)
+ for i in range(1,4):
+  c.line(i*74//4,0,i*74//4,63)
+  c.line(0,i*64//4,73,i*64//4)
+ trace=set()
+ for (x0,y0),(x1,y1) in zip(pts,pts[1:]):
+  steep=abs(y1-y0)>abs(x1-x0)
+  dx=abs(x1-x0);sx=1 if x0<x1 else -1
+  dy=-abs(y1-y0);sy=1 if y0<y1 else -1;err=dx+dy
+  while True:
+   for offset in range(-1,2):
+    x=x0+(offset if steep else 0);y=y0+(0 if steep else offset)
+    if 0<=x<74 and 0<=y<64:trace.add((x,y))
+   if (x0,y0)==(x1,y1):break
+   twice=2*err
+   if twice>=dy:err+=dy;x0+=sx
+   if twice<=dx:err+=dx;y0+=sy
+ for x,y in trace:
+  for xx in range(max(0,x-3),min(73,x+3)+1):
+   for yy in range(max(0,y-3),min(63,y+3)+1):
+    c.p[yy*W+xx]=0
+ for x,y in trace:c.p[y*W+x]=255
  return c
 
 if __name__=='__main__':
- out=Path(__file__).parent
- setup_image().png(out/'setup_screen.png')
- main_image().png(out/'main_screen.png')
+ out=Path(__file__).resolve().parent.parent / "docs" / "previews"
+ out.mkdir(parents=True, exist_ok=True)
+ setup_image().png(out/'startup_screen.png')
+ main_image().png(out/'glucose_screen.png')
  print(f'Wrote 128x64 PNG previews in {out}')
