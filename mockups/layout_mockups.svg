@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1020" height="600" viewBox="0 0 1020 600">
+  <rect width="1020" height="600" fill="#eceff1"/>
+  <style>
+    .title{font:700 18px system-ui,sans-serif;fill:#17212b}.subtitle{font:12px system-ui,sans-serif;fill:#53616d}
+    .label{font:11px system-ui,sans-serif;fill:#53616d}.screen{fill:#050708;stroke:#35414a;stroke-width:2}
+    .oled{font:10px monospace;fill:#f5f7f8}.small{font:8px monospace;fill:#f5f7f8}.big{font:24px monospace;fill:#f5f7f8}
+    .mid{font:14px monospace;fill:#f5f7f8}.line{stroke:#f5f7f8;stroke-width:1}.invert{fill:#f5f7f8}.invtext{font:8px monospace;fill:#050708}
+  </style>
+  <text x="24" y="34" class="title">Three OLED layout directions</text>
+  <text x="24" y="54" class="subtitle">Boot/setup at top · main screen below · monochrome 128 × 64 proportions</text>
+
+  <!-- Card 1 -->
+  <text x="35" y="90" class="title">A · Glucose first</text>
+  <text x="35" y="109" class="label">Setup: familiar checklist</text>
+  <rect x="35" y="120" width="300" height="150" rx="9" class="screen"/>
+  <text x="53" y="145" class="oled">18s</text><circle cx="313" cy="140" r="13" fill="none" stroke="#f5f7f8"/>
+  <line x1="48" y1="157" x2="322" y2="157" class="line"/>
+  <text x="53" y="177" class="small">INTERNET</text><text x="244" y="177" class="small">READY</text>
+  <text x="53" y="197" class="small">TIME</text><text x="244" y="197" class="small">READY</text>
+  <text x="53" y="217" class="small">WEATHER</text><text x="244" y="217" class="small">READY</text>
+  <rect x="48" y="227" width="274" height="22" class="invert"/><text x="53" y="242" class="invtext">LIBRE LINKUP</text><text x="244" y="242" class="invtext">PENDING</text>
+  <text x="35" y="293" class="label">Main: glucose hero; weather stays compact</text>
+  <rect x="35" y="304" width="300" height="150" rx="9" class="screen"/>
+  <text x="52" y="329" class="small">TUE 22 DEC 2026</text><line x1="48" y1="338" x2="322" y2="338" class="line"/>
+  <text x="52" y="375" class="mid">20:45</text><text x="198" y="375" class="small">5.5°C</text>
+  <text x="52" y="414" class="big">12.2</text><path d="M183 412 L200 392 M193 392 H200 V399" fill="none" stroke="#f5f7f8" stroke-width="2"/>
+  <text x="52" y="440" class="small">2m ago · mmol/L</text><text x="219" y="440" class="small">OVERCAST</text>
+
+  <!-- Card 2 -->
+  <text x="360" y="90" class="title">B · Balanced</text>
+  <text x="360" y="109" class="label">Setup: four quick status cells</text>
+  <rect x="360" y="120" width="300" height="150" rx="9" class="screen"/>
+  <text x="378" y="145" class="oled">SETUP 18s</text><line x1="373" y1="157" x2="647" y2="157" class="line"/>
+  <text x="378" y="180" class="small">NET  READY</text><text x="510" y="180" class="small">TIME READY</text>
+  <text x="378" y="208" class="small">WX   READY</text><rect x="500" y="190" width="147" height="27" class="invert"/>
+  <text x="510" y="208" class="invtext">CGM  PENDING</text>
+  <text x="378" y="244" class="small">Connecting to LibreLinkUp...</text>
+  <text x="360" y="293" class="label">Main: time + glucose side by side; weather footer</text>
+  <rect x="360" y="304" width="300" height="150" rx="9" class="screen"/>
+  <text x="378" y="329" class="small">TUE 22 DEC</text><text x="548" y="329" class="mid">20:45</text><line x1="373" y1="338" x2="647" y2="338" class="line"/>
+  <text x="378" y="383" class="big">12.2</text><text x="550" y="376" class="small">↗ RISING</text><text x="550" y="398" class="small">2m ago</text>
+  <line x1="373" y1="411" x2="647" y2="411" class="line"/><text x="378" y="438" class="small">5.5°C  ·  OVERCAST</text>
+
+  <!-- Card 3 -->
+  <text x="685" y="90" class="title">C · Calm / minimal</text>
+  <text x="685" y="109" class="label">Setup: one clear active phase</text>
+  <rect x="685" y="120" width="300" height="150" rx="9" class="screen"/>
+  <text x="703" y="145" class="small">STARTUP</text><text x="920" y="145" class="oled">18s</text><line x1="698" y1="157" x2="972" y2="157" class="line"/>
+  <text x="703" y="180" class="small">NETWORK  ·  READY</text><text x="703" y="201" class="small">CLOCK    ·  READY</text>
+  <text x="703" y="222" class="small">WEATHER  ·  READY</text><rect x="698" y="230" width="274" height="25" class="invert"/><text x="703" y="247" class="invtext">GLUCOSE  ·  CONNECTING</text>
+  <text x="685" y="293" class="label">Main: large centered reading; simple footer</text>
+  <rect x="685" y="304" width="300" height="150" rx="9" class="screen"/>
+  <text x="703" y="329" class="small">20:45</text><text x="877" y="329" class="small">TUE 22 DEC</text><line x1="698" y1="338" x2="972" y2="338" class="line"/>
+  <text x="759" y="389" class="big">12.2</text><path d="M894 386 L912 366 M905 366 H912 V373" fill="none" stroke="#f5f7f8" stroke-width="2"/>
+  <text x="765" y="411" class="small">mmol/L · 2m ago</text><line x1="698" y1="421" x2="972" y2="421" class="line"/>
+  <text x="703" y="442" class="small">5.5°C  OVERCAST</text>
+
+  <text x="24" y="500" class="title">Common details</text>
+  <text x="24" y="526" class="subtitle">Trend uses an actual drawn arrow. Stale data can add a small STALE label beside the age.</text>
+  <text x="24" y="549" class="subtitle">Setup timer counts seconds since the status screen appeared. The highlighted row/cell shows the active check.</text>
+</svg>

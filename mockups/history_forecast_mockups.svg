@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1050" height="650" viewBox="0 0 1050 650">
+<rect width="1050" height="650" fill="#eceff1"/>
+<style>
+.h{font:700 19px system-ui,sans-serif;fill:#17212b}.sub{font:12px system-ui,sans-serif;fill:#53616d}.card{fill:#fff;stroke:#ccd4d9;stroke-width:1.5}.bezel{fill:#050708;stroke:#35414a;stroke-width:2}.t{font:10px monospace;fill:#f5f7f8}.s{font:7px monospace;fill:#f5f7f8}.m{font:13px monospace;fill:#f5f7f8}.b{font:23px monospace;fill:#f5f7f8}.l{stroke:#f5f7f8;stroke-width:1}.g{stroke:#f5f7f8;stroke-width:1.5;fill:none}.dot{fill:#f5f7f8}.muted{font:10px system-ui,sans-serif;fill:#53616d}
+</style>
+<text x="25" y="34" class="h">Option C variations · local 8-hour glucose history + 12-hour forecast</text>
+<text x="25" y="55" class="sub">Each OLED drawing is 128 × 64. Clock includes seconds; weather is sampled at 0, 4, 8 and 12 hours.</text>
+
+<!-- D -->
+<rect x="25" y="78" width="320" height="535" rx="12" class="card"/>
+<text x="42" y="108" class="h">D · Two focused views</text>
+<text x="42" y="130" class="sub">Alternates every ~8 seconds</text>
+<text x="42" y="160" class="muted">GLUCOSE + 8H HISTORY</text>
+<rect x="48" y="174" width="274" height="137" rx="8" class="bezel"/>
+<text x="61" y="197" class="t">20:45:12</text><text x="253" y="197" class="s">2m</text><line x1="58" y1="204" x2="312" y2="204" class="l"/>
+<text x="65" y="247" class="b">12.2</text><text x="171" y="244" class="m">mmol/L</text><path d="M263 244 L280 224 M273 224 H280 V231" class="g"/>
+<text x="61" y="271" class="s">8h</text><text x="292" y="271" class="s">NOW</text>
+<path d="M68 294 L92 289 L116 291 L140 280 L164 284 L188 270 L212 276 L236 259 L260 263 L284 245 L304 248" class="g"/>
+<text x="42" y="345" class="muted">NEXT 12H FORECAST</text>
+<rect x="48" y="359" width="274" height="137" rx="8" class="bezel"/>
+<text x="61" y="382" class="t">20:45:12</text><line x1="58" y1="390" x2="312" y2="390" class="l"/>
+<text x="62" y="413" class="s">NOW</text><text x="126" y="413" class="s">+4H</text><text x="193" y="413" class="s">+8H</text><text x="258" y="413" class="s">+12H</text>
+<text x="67" y="448" class="m">☁</text><text x="131" y="448" class="m">☀</text><text x="198" y="448" class="m">☂</text><text x="263" y="448" class="m">☁</text>
+<text x="61" y="476" class="s">5.5°</text><text x="126" y="476" class="s">7.0°</text><text x="193" y="476" class="s">4.5°</text><text x="258" y="476" class="s">3.0°</text>
+<text x="42" y="535" class="sub">Clearest graph and forecast.</text><text x="42" y="554" class="sub">My pick for readability.</text>
+
+<!-- E -->
+<rect x="365" y="78" width="320" height="535" rx="12" class="card"/>
+<text x="382" y="108" class="h">E · One-screen summary</text>
+<text x="382" y="130" class="sub">All information visible together</text>
+<text x="382" y="160" class="muted">GLUCOSE · CHART · FORECAST STRIP</text>
+<rect x="388" y="174" width="274" height="137" rx="8" class="bezel"/>
+<text x="401" y="197" class="t">20:45:12</text><text x="598" y="197" class="s">2m</text><line x1="398" y1="204" x2="652" y2="204" class="l"/>
+<text x="401" y="236" class="b">12.2</text><path d="M496 233 L511 216 M504 216 H511 V223" class="g"/><text x="524" y="233" class="s">mmol/L</text>
+<path d="M403 275 L425 271 L447 277 L469 260 L491 264 L513 250 L535 255 L557 239 L579 243 L601 226 L630 230" class="g"/>
+<text x="400" y="296" class="s">8h</text><text x="618" y="296" class="s">NOW</text>
+<text x="382" y="345" class="muted">FOUR-POINT FORECAST FOOTER</text>
+<rect x="388" y="359" width="274" height="137" rx="8" class="bezel"/>
+<text x="401" y="382" class="t">20:45:12</text><line x1="398" y1="390" x2="652" y2="390" class="l"/>
+<text x="401" y="418" class="s">12.2 →  2m</text><text x="401" y="447" class="m">8h glucose</text>
+<path d="M401 479 L427 471 L453 474 L479 458 L505 464 L531 448 L557 454 L583 440 L609 444 L635 430" class="g"/>
+<text x="399" y="489" class="s">5°☁  7°☀  4°☂  3°☁</text>
+<text x="382" y="535" class="sub">Most at-a-glance data, but very dense.</text><text x="382" y="554" class="sub">Forecast labels are reduced to 4h steps.</text>
+
+<!-- F -->
+<rect x="705" y="78" width="320" height="535" rx="12" class="card"/>
+<text x="722" y="108" class="h">F · Graph + forecast ticker</text>
+<text x="722" y="130" class="sub">Glucose stays fixed; forecast rotates below</text>
+<text x="722" y="160" class="muted">GLUCOSE VIEW</text>
+<rect x="728" y="174" width="274" height="137" rx="8" class="bezel"/>
+<text x="741" y="197" class="t">20:45:12</text><text x="938" y="197" class="s">2m</text><line x1="738" y1="204" x2="992" y2="204" class="l"/>
+<text x="741" y="245" class="b">12.2</text><path d="M842 242 L859 222 M852 222 H859 V229" class="g"/><text x="875" y="241" class="s">mmol/L</text>
+<path d="M741 285 L765 278 L789 282 L813 269 L837 273 L861 255 L885 260 L909 246 L933 250 L957 234 L981 238" class="g"/>
+<text x="722" y="345" class="muted">FORECAST TICKER EXAMPLES</text>
+<rect x="728" y="359" width="274" height="137" rx="8" class="bezel"/>
+<text x="741" y="382" class="t">20:45:12</text><line x1="738" y1="390" x2="992" y2="390" class="l"/>
+<text x="741" y="427" class="m">+4h  7.0°C</text><text x="741" y="451" class="s">PARTLY CLOUDY</text>
+<line x1="738" y1="462" x2="992" y2="462" class="l"/><text x="741" y="485" class="s">Forecast advances every 4 seconds</text>
+<text x="722" y="535" class="sub">Readable chart and forecast detail.</text><text x="722" y="554" class="sub">Weather item cycles every few seconds.</text>
+
+<text x="25" y="635" class="sub">Local history can be a flash-backed ring of changed readings (about 96 points at 5-minute cadence) covering the latest 8 hours.</text>
+</svg>
