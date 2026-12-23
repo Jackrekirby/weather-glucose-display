@@ -42,6 +42,7 @@ unsigned long lastDisplayUpdate = 0;
 bool oledAvailable = false;
 unsigned long startupStatusStartedAt = 0;
 bool startupLedDebug = false;
+bool startupStatusActive = false;
 unsigned long lastLedLogAt = 0;
 enum DisplayPage { PAGE_TIME, PAGE_WEATHER, PAGE_GLUCOSE, PAGE_GLUCOSE_DETAIL };
 DisplayPage displayPage = PAGE_TIME;
@@ -64,7 +65,7 @@ void updateButtonPage() {
     lastButtonRaw = raw;
     buttonChangedAt = now;
   }
-  if (!screenDimmed && now - lastInteractionAt >= OLED_DIM_AFTER_MS && oledAvailable) {
+  if (!startupStatusActive && !screenDimmed && now - lastInteractionAt >= OLED_DIM_AFTER_MS && oledAvailable) {
     display.ssd1306_command(SSD1306_SETCONTRAST);
     display.ssd1306_command(1);
     screenDimmed = true;
@@ -74,6 +75,10 @@ void updateButtonPage() {
   Serial.printf("[BUTTON] GPIO %d: %s\n", BUTTON_PIN, raw == LOW ? "pressed" : "released");
   if (raw == LOW) {
     lastInteractionAt = now;
+    if (startupStatusActive) {
+      startupStatusActive = false;
+      startupLedDebug = false;
+    }
     if (screenDimmed) {
       if (oledAvailable) {
         display.ssd1306_command(SSD1306_SETCONTRAST);
@@ -912,58 +917,34 @@ void drawStartupStatus(const char* phase, int spinnerFrame) {
   display.display();
 }
 
-void waitForStartupStatus(const char* phase,
-                          volatile bool* status,
-                          unsigned long timeoutMs) {
-  const unsigned long started = millis();
-  int frame = 0;
-
-  while (!*status && millis() - started < timeoutMs) {
-    updateLed();
-
-    // Time status is checked directly against the system clock.
-    if (strcmp(phase, "TIME") == 0) {
-      struct tm timeinfo;
-      if (getLocalTime(&timeinfo, 20)) {
-        timeReady = true;
-      }
-    }
-
-    drawStartupStatus(phase, frame++);
-    delay(100);
+// Advance startup checks without blocking the main loop or button handling.
+void updateStartupStatus() {
+  static unsigned stage = 0;
+  static unsigned long stageStarted = 0, lastFrame = 0;
+  const char* phases[] = {"INTERNET", "TIME", "WEATHER", "GLUCOSE"};
+  volatile bool* states[] = {&internetReady, &timeReady, &weatherReady, &glucoseReady};
+  const unsigned long limits[] = {STARTUP_WIFI_TIMEOUT, STARTUP_TIME_TIMEOUT,
+                                  STARTUP_WEATHER_TIMEOUT, STARTUP_GLUCOSE_TIMEOUT};
+  const unsigned long now = millis();
+  if (!stageStarted) stageStarted = now;
+  while (stage < 4 && (*states[stage] || now - stageStarted >= limits[stage])) {
+    Serial.printf("[STARTUP] %s: %s\n", phases[stage],
+                  *states[stage] ? "READY" : "timed out");
+    ++stage;
+    stageStarted = now;
+    lastFrame = 0;
   }
-
-  drawStartupStatus(phase, frame);
-
-  if (*status) {
-    Serial.printf("[STARTUP] %s: READY\n", phase);
-  } else {
-    Serial.printf("[STARTUP] %s: still pending after %lu ms; continuing\n",
-                  phase, timeoutMs);
-  }
-}
-
-void startupStatusSequence() {
-  startupStatusStartedAt = millis();
-  if (!oledAvailable) {
-    Serial.println(F("[STARTUP] OLED unavailable; skipping status screen"));
+  if (stage == 4) {
+    startupStatusActive = false;
+    startupLedDebug = false;
+    lastInteractionAt = now;
+    lastDisplayUpdate = now - DISPLAY_INTERVAL;
     return;
   }
-
-  Serial.println(F("[STARTUP] Checking Internet, time, weather and LibreLinkUp readiness"));
-
-  // These are bounded waits. If a service is unavailable, the station
-  // continues to the normal display and background retries keep running.
-  waitForStartupStatus("INTERNET", &internetReady, STARTUP_WIFI_TIMEOUT);
-  waitForStartupStatus("TIME", &timeReady, STARTUP_TIME_TIMEOUT);
-  waitForStartupStatus("WEATHER", &weatherReady, STARTUP_WEATHER_TIMEOUT);
-  // Keep the existing bounded startup flow. LibreLinkUp continues retrying
-  // independently if this readiness window expires.
-  waitForStartupStatus("GLUCOSE", &glucoseReady, STARTUP_GLUCOSE_TIMEOUT);
-
-  display.clearDisplay();
-  display.display();
-  Serial.println(F("[STARTUP] Status sequence complete"));
+  if (!lastFrame || now - lastFrame >= 100) {
+    drawStartupStatus(phases[stage], 0);
+    lastFrame = now;
+  }
 }
 
 // ==========================================
@@ -1247,9 +1228,8 @@ void setup() {
 
   if (BOOT_ANIMATION_ENABLED) {
     startupStatusStartedAt=millis();
-    startupLedDebug=true;
-    startupStatusSequence();
-    startupLedDebug=false;
+    startupStatusActive = oledAvailable;
+    startupLedDebug = startupStatusActive;
   }
 }
 
@@ -1269,6 +1249,7 @@ void loop() {
     }
   }
 
-  updateDisplay();
+  if (startupStatusActive) updateStartupStatus();
+  else updateDisplay();
   delay(1); // Yield to the ESP32 FreeRTOS scheduler.
 }
