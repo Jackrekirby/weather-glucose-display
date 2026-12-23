@@ -100,6 +100,11 @@ struct GlucoseData {
   time_t timestamp = 0;
   bool valid = false;
 };
+bool glucoseIsFresh(const GlucoseData& reading, time_t now) {
+  return reading.valid && now > 1700000000 && reading.timestamp > 0 &&
+         reading.timestamp <= now &&
+         (uint64_t)(now - reading.timestamp) * 1000ULL <= LIBRELINKUP_STALE_MS;
+}
 GlucoseData glucose;
 portMUX_TYPE glucoseMux = portMUX_INITIALIZER_UNLOCKED;
 
@@ -271,6 +276,7 @@ void updateLed() {
   if (displayPage == PAGE_GLUCOSE || displayPage == PAGE_GLUCOSE_DETAIL) {
     GlucoseData g;
     portENTER_CRITICAL(&glucoseMux); g=glucose; portEXIT_CRITICAL(&glucoseMux);
+    g.valid = glucoseIsFresh(g, time(nullptr));
     if (!g.valid && (displayPage == PAGE_GLUCOSE || displayPage == PAGE_GLUCOSE_DETAIL)) {
       if (now-lastLedLogAt >= 5000) {
         lastLedLogAt=now;
@@ -975,12 +981,7 @@ void updateDisplay() {
   GlucoseData g;
   portENTER_CRITICAL(&glucoseMux); g = glucose; portEXIT_CRITICAL(&glucoseMux);
   // A reading is usable only while its measurement time is recent.
-  const time_t currentEpoch = time(nullptr);
-  if (currentEpoch <= 1700000000 || g.timestamp <= 0 ||
-      g.timestamp > currentEpoch ||
-      (uint64_t)(currentEpoch - g.timestamp) * 1000ULL > LIBRELINKUP_STALE_MS) {
-    g.valid = false;
-  }
+  g.valid = glucoseIsFresh(g, time(nullptr));
   const time_t nowEpoch = time(nullptr), cutoff = nowEpoch - 8*3600;
   time_t firstEpoch = nowEpoch;
   size_t count = 0;
