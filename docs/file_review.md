@@ -18,9 +18,9 @@ hardware were not exercised in this review.
    Boundary selection is covered by host tests.
 3. **Weather descriptions — resolved.** Each supported code has a distinct,
    OLED-sized description, including freezing conditions and hail.
-4. **Small maintenance items** — unused boot animation settings and arguments
-   were removed, the graph comment was corrected, and the LED branch was
-   simplified. Preview casing remains.
+4. **Small maintenance items — resolved.** Removed unused startup settings and
+   arguments, corrected the graph comment, simplified the LED branch, and
+   aligned preview text casing.
 
 ## Verification
 
@@ -46,9 +46,9 @@ hardware were not exercised in this review.
 - [x] `docs/diagrams/button_wiring.svg` — **Clean:** Yes · **Current:** Yes. Valid SVG; GPIO 5 and GND match the example configuration.
 - [x] `docs/file_review.md` — **Clean:** Yes · **Current:** Yes. This review records the scope, findings and checks.
 - [x] `docs/previews/glucose_detail_preview.png` — **Clean:** Yes · **Current:** Yes. Valid enlarged PNG generated from the preview script.
-- [x] `docs/previews/glucose_preview.png` — **Clean:** Yes · **Current:** Review. Preview uses 8H and 32S; firmware prints 8h and 32s.
+- [x] `docs/previews/glucose_preview.png` — **Clean:** Yes · **Current:** Yes. Preview text casing matches firmware.
 - [x] `docs/previews/native/glucose_detail_screen.png` — **Clean:** Yes · **Current:** Yes. Valid 128×64 PNG generated from the preview script.
-- [x] `docs/previews/native/glucose_screen.png` — **Clean:** Yes · **Current:** Review. Preview uses 8H and 32S; firmware prints 8h and 32s.
+- [x] `docs/previews/native/glucose_screen.png` — **Clean:** Yes · **Current:** Yes. Native preview text casing matches firmware.
 - [x] `docs/previews/native/startup_screen.png` — **Clean:** Yes · **Current:** Illustrative. Shows one fixed startup phase.
 - [x] `docs/previews/native/time_screen.png` — **Clean:** Yes · **Current:** Yes. Valid 128×64 PNG generated from the preview script.
 - [x] `docs/previews/native/weather_screen.png` — **Clean:** Yes · **Current:** Yes. Valid 128×64 PNG generated from the preview script.
@@ -90,5 +90,5 @@ hardware were not exercised in this review.
 - [x] `tools/adafruit_gfx_font_license.txt` — **Clean:** Yes · **Current:** Yes. License accompanies the copied bitmap font data.
 - [x] `tools/fetch_glucose_sample.py` — **Clean:** Yes · **Current:** Not live-tested. Local helper reviewed for structure; no account request was made during this review.
 - [x] `tools/generate_glyph_atlas.py` — **Clean:** Yes · **Current:** Yes. Regenerates atlas, metadata, viewing sheet and firmware sprites.
-- [x] `tools/generate_oled_previews.py` — **Clean:** Review · **Current:** Review. Glucose preview casing differs from firmware; startup is an illustrative fixed frame.
+- [x] `tools/generate_oled_previews.py` — **Clean:** Yes · **Current:** Yes. Text casing matches firmware; startup remains an illustrative fixed frame.
 - [x] `tools/generate_trend_atlas.py` — **Clean:** Yes · **Current:** Yes. Regenerates arrow sheets and checks pixel symmetry.

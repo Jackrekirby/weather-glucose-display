@@ -59,7 +59,7 @@ class Canvas:
   Path(path).write_bytes(b'\x89PNG\r\n\x1a\n'+chunk(b'IHDR',struct.pack('>IIBBBBB',W*scale,H*scale,8,2,0,0,0))+chunk(b'IDAT',zlib.compress(raw,9))+chunk(b'IEND',b''))
 def setup_image():
  c=Canvas()
- c.text('18S',4,3)
+ c.text('18s',4,3)
  px=[0,2,4,6,6,6,6,4,2,0,0,0]
  py=[0,0,0,0,2,4,6,6,6,6,4,0]
  for i,(x,y) in enumerate(zip(px,py)):
@@ -74,7 +74,7 @@ def main_image():
  c=Canvas()
  c.text('11.9',78,2,scale=2)
  draw_arrow(c,94,18,3)
- c.text('8H',78,38);c.text('0-20',78,47);c.text('32S',78,56)
+ c.text('8h',78,38);c.text('0-20',78,47);c.text('32s',78,56)
  # Example glucose samples, plotted over the eight-hour window.
  values=[9.8,10.1,10.0,10.5,10.8,10.4,10.0,9.5,9.7,10.3,10.7,11.1,10.9,11.4,11.9]
  pts=[(round(i*73/(len(values)-1)),63-round(v*63/20)) for i,v in enumerate(values)]
