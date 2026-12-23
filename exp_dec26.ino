@@ -660,6 +660,10 @@ bool fetchLibreGlucose() {
   if (!measurement["ValueInMgPerDl"].isNull() &&
       measurement["ValueInMgPerDl"].as<float>() > 0.0f) {
     mmolL = measurement["ValueInMgPerDl"].as<float>() / 18.0f;
+  } else if (measurement["GlucoseUnits"].isNull() ||
+             !measurement["GlucoseUnits"].is<int>()) {
+    Serial.println(F("[GLUCOSE] Missing or invalid glucose unit flag"));
+    return false;
   } else if (measurement["GlucoseUnits"].as<int>() == 0) {
     // LibreLinkUp Value is already in mmol/L for GlucoseUnits == 0.
     mmolL = measurement["Value"].as<float>();
