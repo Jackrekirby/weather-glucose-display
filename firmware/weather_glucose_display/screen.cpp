@@ -246,7 +246,7 @@ static void updateStartupStatus() {
   }
 }
 
-// A separate mask makes overlapping trace segments invert the grid only once.
+// Combine trace segments before clearing the surrounding grid and painting.
 static const int GRAPH_WIDTH = 74, GRAPH_HEIGHT = 64;
 static uint8_t graphTraceMask[GRAPH_WIDTH * ((GRAPH_HEIGHT + 7) / 8)];
 

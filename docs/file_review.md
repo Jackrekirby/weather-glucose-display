@@ -19,7 +19,7 @@ hardware were not exercised in this review.
 3. **Weather descriptions — resolved.** Each supported code has a distinct,
    OLED-sized description, including freezing conditions and hail.
 4. **Small maintenance items** — unused boot animation settings and the startup
-   argument were removed. Graph comments and preview casing remain to be tidied.
+   argument and outdated graph comment were removed. Preview casing remains.
 
 ## Verification
 
@@ -64,7 +64,7 @@ hardware were not exercised in this review.
 - [x] `firmware/weather_glucose_display/history.h` — **Clean:** Yes · **Current:** Yes. Public history interface matches callers.
 - [x] `firmware/weather_glucose_display/led.cpp` — **Clean:** Review · **Current:** Yes. Redundant page check and uneven indentation in the glucose branch.
 - [x] `firmware/weather_glucose_display/led.h` — **Clean:** Yes · **Current:** Yes. Small interface matches its implementation.
-- [x] `firmware/weather_glucose_display/screen.cpp` — **Clean:** Review · **Current:** Review. Startup argument removed; graph comment remains to be updated.
+- [x] `firmware/weather_glucose_display/screen.cpp` — **Clean:** Yes · **Current:** Yes. Startup arguments and graph comments match the implementation.
 - [x] `firmware/weather_glucose_display/screen.h` — **Clean:** Yes · **Current:** Yes. Page enum and screen interface match the implementation.
 - [x] `firmware/weather_glucose_display/station_log.cpp` — **Clean:** Yes · **Current:** Yes. Key-value output and level filtering match the documented format.
 - [x] `firmware/weather_glucose_display/station_log.h` — **Clean:** Yes · **Current:** Yes. Field overloads and logging macros match their callers.
