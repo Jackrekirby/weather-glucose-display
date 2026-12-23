@@ -730,7 +730,8 @@ bool fetchLibreGlucose() {
   }
   const char* timestampText = measurement["FactoryTimestamp"] | "";
   const time_t timestamp = parseLibreTimestamp(timestampText);
-  if (!isfinite(mmolL) || mmolL <= 0 || timestamp <= 0) {
+  // History stores tenths in a signed 16-bit integer.
+  if (!isfinite(mmolL) || mmolL <= 0 || mmolL > 3276.7f || timestamp <= 0) {
     Serial.printf("[GLUCOSE] Invalid measurement (value %.2f, timestamp '%s')\n",
                   mmolL, timestampText);
     return false;
