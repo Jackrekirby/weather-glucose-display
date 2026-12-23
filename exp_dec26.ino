@@ -126,6 +126,7 @@ struct WeatherData {
   int code = -1;
   float min12 = 0.0f, max12 = 0.0f, rainMin12 = 0.0f, rainMax12 = 0.0f;
   bool valid = false;
+  unsigned long updatedAt = 0;
 };
 
 WeatherData weather;
@@ -460,6 +461,7 @@ bool fetchWeather() {
     return false;
   }
 
+  newWeather.updatedAt = millis();
   portENTER_CRITICAL(&weatherMux);
   weather = newWeather;
   portEXIT_CRITICAL(&weatherMux);
@@ -480,6 +482,13 @@ void weatherTask(void* parameter) {
   Serial.println(F("[WIFI] Weather task started"));
 
   for (;;) {
+    // Stop presenting old forecasts as current after two refresh intervals.
+    portENTER_CRITICAL(&weatherMux);
+    if (weather.valid && millis() - weather.updatedAt > 2UL * WEATHER_INTERVAL) {
+      weather.valid = false;
+      weatherReady = false;
+    }
+    portEXIT_CRITICAL(&weatherMux);
     const bool connected = (WiFi.status() == WL_CONNECTED);
     internetReady = connected;
 
@@ -932,7 +941,7 @@ void updateDisplay() {
   if (displayPage == PAGE_WEATHER) {
     WeatherData w;
     portENTER_CRITICAL(&weatherMux); w = weather; portEXIT_CRITICAL(&weatherMux);
-    if (!w.valid) { display.setCursor(0,0); display.print(F("Weather pending")); }
+    if (!w.valid) { display.setCursor(0,0); display.print(F("Weather unavailable")); }
     else {
       drawTinyWeather(w.code, 4, 8);
       char temp[12]; snprintf(temp,sizeof(temp),"%.1f",w.temperature);
