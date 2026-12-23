@@ -10,6 +10,7 @@
 #include "screen.h"
 #include "time_service.h"
 #include "weather.h"
+#include "weather_sprites.h"
 #include "glucose.h"
 #include "history.h"
 
@@ -98,39 +99,49 @@ void updateButtonPage() {
 }
 
 static void drawTrendArrow(int x, int y, int trend) {
-  int bx=x+9, by=y+8, tx=x+9, ty=y;
-  if (trend == 1) { ty=y+16; by=y+8; }
-  else if (trend == 2) { bx=x+7; by=y+6; tx=x+16; ty=y+15; }
-  else if (trend == 3) { bx=x+2; by=y+8; tx=x+16; ty=y+8; }
-  else if (trend == 4) { bx=x+7; by=y+10; tx=x+16; ty=y+1; }
-  else if (trend != 5) { display.drawCircle(x+9,y+8,5,SSD1306_WHITE); return; }
-  display.drawLine(bx, by, tx, ty, SSD1306_WHITE);
-  if (trend == 3) display.fillTriangle(tx,ty,tx-5,ty-4,tx-5,ty+4,SSD1306_WHITE);
-  else if (trend == 2 || trend == 4) {
-    const int sign = trend == 2 ? 1 : -1;
-    display.fillTriangle(tx,ty,tx-6,ty,tx,ty-sign*6,SSD1306_WHITE);
+  if (trend < 1 || trend > 5) return;
+  // Use an 18x18 tile so cardinal shafts straddle the center equally.
+  // Rotate the same symmetric shapes for the other directions.
+  auto point = [&](int &px, int &py, bool mirror) {
+    if (mirror) {
+      if (trend == 2 || trend == 4) {
+        int oldX = px; px = 17-py; py = 17-oldX;
+      } else py = 17-py;
+    }
+    if (trend == 5) {
+      int oldX = px; px = py; py = 17-oldX;
+    } else if (trend == 1 || trend == 2) {
+      int oldX = px; px = 17-py; py = oldX;
+    }
+  };
+  auto stroke = [&](int x0, int y0, int x1, int y1, bool mirror) {
+    point(x0, y0, mirror); point(x1, y1, mirror);
+    display.drawLine(x+x0, y+y0, x+x1, y+y1, SSD1306_WHITE);
+  };
+  if (trend == 2 || trend == 4) {
+    stroke(2,15,15,2,false);
+    // The two flanks mirror each other across the diagonal shaft.
+    stroke(3,13,14,2,false);
+    stroke(3,13,14,2,true);
+    // Widen the tail by one pixel on each side of the center.
+    stroke(2,14,2,14,false);
+    stroke(2,14,2,14,true);
+    for (int m = 0; m < 2; ++m) {
+      stroke(9,2,15,2,m);
+      stroke(9,3,15,3,m);
+    }
   } else {
-    const int sign = (trend == 1) ? 1 : -1;
-    display.fillTriangle(tx,ty,tx-5,ty-sign*5,tx+5,ty-sign*5,SSD1306_WHITE);
+    stroke(1,8,16,8,false);
+    stroke(1,9,16,9,false);
+    for (int m = 0; m < 2; ++m) {
+      stroke(10,2,16,8,m);
+      stroke(10,3,16,9,m);
+    }
   }
 }
 
-static void drawTinyWeather(int code, int x, int y) {
-  if (code == 0 || code == 1) {
-    display.drawCircle(x+4,y+4,3,SSD1306_WHITE);
-    display.drawLine(x+4,y,x+4,y+1,SSD1306_WHITE);
-    display.drawLine(x+4,y+7,x+4,y+9,SSD1306_WHITE);
-    display.drawLine(x,y+4,x+1,y+4,SSD1306_WHITE);
-    display.drawLine(x+7,y+4,x+9,y+4,SSD1306_WHITE);
-  } else {
-    display.drawCircle(x+4,y+4,3,SSD1306_WHITE);
-    display.drawCircle(x+7,y+5,3,SSD1306_WHITE);
-    display.drawLine(x+2,y+7,x+8,y+7,SSD1306_WHITE);
-    if ((code>=51&&code<=67)||(code>=80&&code<=82)) {
-      display.drawLine(x+3,y+8,x+2,y+10,SSD1306_WHITE);
-      display.drawLine(x+7,y+8,x+6,y+10,SSD1306_WHITE);
-    }
-  }
+static void drawWeatherIcon(int code, int x, int y) {
+  display.drawBitmap(x, y, WEATHER_SPRITES[weatherIconForCode(code)], 20, 20, SSD1306_WHITE);
 }
 
 static void drawStartupStatus(const char* phase, int spinnerFrame) {
@@ -285,14 +296,17 @@ static void updateDisplay() {
     WeatherData w = getWeatherSnapshot();
     if (!w.valid) { display.setCursor(0,0); display.print(F("Weather unavailable")); }
     else {
-      drawTinyWeather(w.code, 4, 8);
+      drawWeatherIcon(w.code, 3, 3);
       char temp[12]; snprintf(temp,sizeof(temp),"%.1f",w.temperature);
-      display.setTextSize(3);
-      int tempWidth=strlen(temp)*18+17, tempX=(SCREEN_WIDTH-tempWidth)/2;
-      display.setCursor(tempX,4); display.print(temp);
+      int textSize = strlen(temp)*18+17 <= SCREEN_WIDTH-26 ? 3 : 2;
+      display.setTextSize(textSize);
+      int tempWidth=strlen(temp)*6*textSize+17;
+      int tempX=26+(SCREEN_WIDTH-26-tempWidth)/2;
+      int tempY=textSize == 3 ? 4 : 8;
+      display.setCursor(tempX,tempY); display.print(temp);
       int degreeX=display.getCursorX();
-      display.drawCircle(degreeX+3,6,2,SSD1306_WHITE);
-      display.setCursor(degreeX+8,4); display.print(F("C"));
+      display.drawCircle(degreeX+3,tempY+2,2,SSD1306_WHITE);
+      display.setCursor(degreeX+8,tempY); display.print(F("C"));
       const char* sky=getWeatherDescription(w.code);
       const int skySize=strlen(sky)<=10 ? 2 : 1;
       display.setTextSize(skySize);
@@ -328,23 +342,10 @@ static void updateDisplay() {
     else snprintf(reading,sizeof(reading),"--.-");
     int16_t bx,by; uint16_t bw,bh;
     display.getTextBounds(reading,0,0,&bx,&by,&bw,&bh);
-    int readingX=(SCREEN_WIDTH-(int)bw)/2;
+    const int arrowSpace = g.valid && g.trend >= 1 && g.trend <= 5 ? 21 : 0;
+    int readingX=(SCREEN_WIDTH-(int)bw-arrowSpace)/2;
     display.setCursor(readingX,0); display.print(reading);
-    int arrowX=readingX+bw+4;
-    if (g.valid && g.trend == 3) display.fillRect(arrowX,10,9,2,SSD1306_WHITE);
-    else if (g.valid && g.trend >= 1 && g.trend <= 5) {
-      bool up=g.trend >= 4;
-      int n=(g.trend == 1 || g.trend == 5) ? 2 : 1;
-      for (int c=0; c<n; ++c) {
-        int y=n == 2 ? c*10+1 : 6;
-        for (int t=0; t<2; ++t) {
-          int tip=up ? y+t : y+7-t;
-          int end=up ? y+7+t : y-t;
-          display.drawLine(arrowX,end,arrowX+4,tip,SSD1306_WHITE);
-          display.drawLine(arrowX+4,tip,arrowX+8,end,SSD1306_WHITE);
-        }
-      }
-    }
+    if (arrowSpace) drawTrendArrow(readingX + bw + 4, 1, g.trend);
     display.setTextSize(2);
     const int ages[] = {5,15};
     const time_t reference=g.valid && g.timestamp > 0 ? g.timestamp : nowEpoch;
@@ -422,16 +423,7 @@ static void updateDisplay() {
   display.setCursor(78,2);
   if (g.valid) display.print(g.mmolL,1); else display.print(F("--.-"));
   display.setTextSize(1);
-  if (g.valid && g.trend >= 1 && g.trend <= 5) {
-    bool up=g.trend >= 4;
-    int n=(g.trend == 1 || g.trend == 5) ? 2 : 1;
-    if (g.trend == 3) display.fillRect(96,25,12,2,SSD1306_WHITE);
-    else for (int c=0; c<n; ++c) {
-      int y=20+c*7, tip=up ? y : y+5, end=up ? y+5 : y;
-      display.drawLine(96,end,102,tip,SSD1306_WHITE);
-      display.drawLine(102,tip,108,end,SSD1306_WHITE);
-    }
-  }
+  if (g.valid) drawTrendArrow(94, 18, g.trend);
   display.setCursor(78,38); display.print(hours); display.print(F("h"));
   display.setCursor(78,47); display.print(F("0-20"));
   char countdown[16]="--s";
