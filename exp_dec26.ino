@@ -151,45 +151,47 @@ String getWeatherURL() {
          "&timezone=Europe%2FLondon";
 }
 
-void addHistory(const GlucoseData& point) {
+void addHistory(const GlucoseData& point, bool defer = false, bool flushOnly = false) {
   if (!historyStorageReady || point.timestamp <= 0) return;
   // Persist the first point immediately, then batch five new points.
   static unsigned pendingPoints = 0;
   static bool savedThisBoot = false;
   size_t savedCount, savedHead;
   portENTER_CRITICAL(&historyMux);
-  const uint32_t epoch = (uint32_t)point.timestamp;
-  // Locate duplicates before changing the ring, including older arrivals.
-  for (size_t i = 0; i < historyCount; ++i) {
-    const size_t idx = (historyHead + HISTORY_CAPACITY - 1 - i) % HISTORY_CAPACITY;
-    if (glucoseHistory[idx].epoch == epoch) {
-      portEXIT_CRITICAL(&historyMux);
-      return;
+  if (!flushOnly) {
+    const uint32_t epoch = (uint32_t)point.timestamp;
+    // Locate duplicates before changing the ring, including older arrivals.
+    for (size_t i = 0; i < historyCount; ++i) {
+      const size_t idx = (historyHead + HISTORY_CAPACITY - 1 - i) % HISTORY_CAPACITY;
+      if (glucoseHistory[idx].epoch == epoch) {
+        portEXIT_CRITICAL(&historyMux);
+        return;
+      }
+      if (glucoseHistory[idx].epoch < epoch) break;
     }
-    if (glucoseHistory[idx].epoch < epoch) break;
-  }
-  if (historyCount == HISTORY_CAPACITY) {
-    const size_t oldest = historyHead;
-    if (epoch <= glucoseHistory[oldest].epoch) {
-      portEXIT_CRITICAL(&historyMux);
-      return;
+    if (historyCount == HISTORY_CAPACITY) {
+      const size_t oldest = historyHead;
+      if (epoch <= glucoseHistory[oldest].epoch) {
+        portEXIT_CRITICAL(&historyMux);
+        return;
+      }
+      --historyCount; // Drop the oldest point to make room.
     }
-    --historyCount; // Drop the oldest point to make room.
+    size_t position = historyHead;
+    size_t shifted = 0;
+    while (shifted < historyCount) {
+      const size_t previous = (position + HISTORY_CAPACITY - 1) % HISTORY_CAPACITY;
+      if (glucoseHistory[previous].epoch <= epoch) break;
+      glucoseHistory[position] = glucoseHistory[previous];
+      position = previous;
+      ++shifted;
+    }
+    glucoseHistory[position] = {(int16_t)lroundf(point.mmolL * 10.0f), epoch};
+    historyHead = (historyHead + 1) % HISTORY_CAPACITY;
+    ++historyCount;
+    ++pendingPoints;
   }
-  size_t position = historyHead;
-  size_t shifted = 0;
-  while (shifted < historyCount) {
-    const size_t previous = (position + HISTORY_CAPACITY - 1) % HISTORY_CAPACITY;
-    if (glucoseHistory[previous].epoch <= epoch) break;
-    glucoseHistory[position] = glucoseHistory[previous];
-    position = previous;
-    ++shifted;
-  }
-  glucoseHistory[position] = {(int16_t)lroundf(point.mmolL * 10.0f), epoch};
-  historyHead = (historyHead + 1) % HISTORY_CAPACITY;
-  ++historyCount;
-  ++pendingPoints;
-  if (savedThisBoot && pendingPoints < 5) {
+  if (defer || !pendingPoints || (savedThisBoot && pendingPoints < 5)) {
     portEXIT_CRITICAL(&historyMux);
     return;
   }
@@ -728,23 +730,7 @@ time_t parseLibreTimestamp(const char* text) {
   return (int64_t)result == epoch ? result : 0;
 }
 
-bool fetchLibreGlucose() {
-  String payload;
-  int status = -1;
-  const String path = "/llu/connections/" + librePatientId + "/graph";
-  Serial.println(F("[GLUCOSE] Fetching latest glucose graph"));
-  if (!libreRequest("GET", path, "", payload, status) || status != 200) {
-    Serial.printf("[GLUCOSE] Graph HTTP failure: %d\n", status);
-    return false;
-  }
-  JsonDocument doc;
-  DeserializationError jsonError = deserializeJson(doc, payload);
-  if (jsonError || doc["status"].as<int>() != 0) {
-    Serial.printf("[GLUCOSE] Invalid graph response: %s\n",
-                  jsonError ? jsonError.c_str() : "API status not zero");
-    return false;
-  }
-  JsonObject measurement = doc["data"]["connection"]["glucoseMeasurement"];
+bool parseGlucoseMeasurement(JsonObject measurement, GlucoseData& latest) {
   if (measurement.isNull() || measurement["Value"].isNull()) {
     Serial.println(F("[GLUCOSE] Graph contains no current glucose measurement"));
     return false;
@@ -775,16 +761,48 @@ bool fetchLibreGlucose() {
                   mmolL, timestampText);
     return false;
   }
-  GlucoseData latest;
   latest.mmolL = mmolL;
   latest.trend = measurement["TrendArrow"] | 0;
   latest.timestamp = timestamp;
   latest.valid = true;
+  return true;
+}
+
+bool fetchLibreGlucose() {
+  String payload;
+  int status = -1;
+  const String path = "/llu/connections/" + librePatientId + "/graph";
+  Serial.println(F("[GLUCOSE] Fetching latest glucose graph"));
+  if (!libreRequest("GET", path, "", payload, status) || status != 200) {
+    Serial.printf("[GLUCOSE] Graph HTTP failure: %d\n", status);
+    return false;
+  }
+  JsonDocument doc;
+  DeserializationError jsonError = deserializeJson(doc, payload);
+  if (jsonError || doc["status"].as<int>() != 0) {
+    Serial.printf("[GLUCOSE] Invalid graph response: %s\n",
+                  jsonError ? jsonError.c_str() : "API status not zero");
+    return false;
+  }
+  JsonObject measurement = doc["data"]["connection"]["glucoseMeasurement"];
+  GlucoseData latest;
+  if (!parseGlucoseMeasurement(measurement, latest)) return false;
   portENTER_CRITICAL(&glucoseMux);
   glucose = latest;
   portEXIT_CRITICAL(&glucoseMux);
   glucoseReady = true;
-  addHistory(latest);
+  // Recover available graph points after an outage, then write at most once.
+  JsonArray graph = doc["data"]["graphData"].as<JsonArray>();
+  for (JsonObject item : graph) {
+    GlucoseData historical;
+    if (parseGlucoseMeasurement(item, historical) &&
+        historical.timestamp <= latest.timestamp &&
+        latest.timestamp - historical.timestamp <= 8 * 3600) {
+      addHistory(historical, true);
+    }
+  }
+  addHistory(latest, true);
+  addHistory(latest, false, true);
   Serial.printf("[GLUCOSE] Updated: %.1f mmol/L, trend %d\n", latest.mmolL, latest.trend);
   return true;
 }
