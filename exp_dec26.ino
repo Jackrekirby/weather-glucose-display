@@ -131,6 +131,7 @@ struct WeatherData {
   int code = -1;
   float min12 = 0.0f, max12 = 0.0f, rainMin12 = 0.0f, rainMax12 = 0.0f;
   bool valid = false;
+  bool rainAvailable = false;
   unsigned long updatedAt = 0;
 };
 
@@ -477,23 +478,25 @@ bool fetchWeather() {
   JsonArray hourlyTemps = doc["hourly"]["apparent_temperature"].as<JsonArray>();
   JsonArray hourlyRain = doc["hourly"]["precipitation_probability"].as<JsonArray>();
   const size_t n = hourlyTemps.size() < 13 ? hourlyTemps.size() : 13;
-  float rainMin = 100.0f, rainMax = 0.0f;
-  bool haveRain = false;
   for (size_t i = 0; i < n; ++i) {
     if (!hourlyTemps[i].isNull()) {
       const float t = hourlyTemps[i].as<float>();
-      if (t < newWeather.min12) newWeather.min12 = t;
-      if (t > newWeather.max12) newWeather.max12 = t;
-    }
-    if (i < hourlyRain.size() && !hourlyRain[i].isNull()) {
-      const float r = hourlyRain[i].as<float>();
-      if (r < rainMin) rainMin = r;
-      if (r > rainMax) rainMax = r;
-      haveRain = true;
+      if (isfinite(t) && t < newWeather.min12) newWeather.min12 = t;
+      if (isfinite(t) && t > newWeather.max12) newWeather.max12 = t;
     }
   }
-  newWeather.rainMin12 = haveRain ? rainMin : 0;
-  newWeather.rainMax12 = haveRain ? rainMax : 0;
+  float rainMin = 100.0f, rainMax = 0.0f;
+  const size_t rainCount = hourlyRain.size() < 13 ? hourlyRain.size() : 13;
+  for (size_t i = 0; i < rainCount; ++i) {
+    if (hourlyRain[i].isNull()) continue;
+    const float r = hourlyRain[i].as<float>();
+    if (!isfinite(r) || r < 0 || r > 100) continue;
+    if (r < rainMin) rainMin = r;
+    if (r > rainMax) rainMax = r;
+    newWeather.rainAvailable = true;
+  }
+  newWeather.rainMin12 = rainMin;
+  newWeather.rainMax12 = rainMax;
   newWeather.valid = isfinite(newWeather.temperature) &&
                      newWeather.code >= 0 && newWeather.code <= 99;
 
@@ -1025,7 +1028,8 @@ void updateDisplay() {
       char tempRange[16], rainRange[16];
       if (lo==hi) snprintf(tempRange,sizeof(tempRange),"%d",lo);
       else snprintf(tempRange,sizeof(tempRange),"%d-%d",lo,hi);
-      if (rainLo==rainHi) snprintf(rainRange,sizeof(rainRange),"%d%%",rainLo);
+      if (!w.rainAvailable) snprintf(rainRange,sizeof(rainRange),"--%%");
+      else if (rainLo==rainHi) snprintf(rainRange,sizeof(rainRange),"%d%%",rainLo);
       else snprintf(rainRange,sizeof(rainRange),"%d-%d%%",rainLo,rainHi);
       display.setTextSize(1); display.setCursor(4,55); display.print(tempRange);
       int degreeSmall=display.getCursorX();
