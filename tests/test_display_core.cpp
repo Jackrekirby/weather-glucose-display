@@ -1,4 +1,5 @@
 #include "../firmware/weather_glucose_display/display_core.h"
+#include "../firmware/weather_glucose_display/weather_window.h"
 #include <algorithm>
 #include <cassert>
 #include <numeric>
@@ -86,8 +87,22 @@ static void testTime() {
   assert(!historyPointsAreAdjacent(100, 90));
 }
 
+static void testWeatherWindow() {
+  const char* hours[] = {"2026-12-23T12:00", "2026-12-23T13:00",
+                         "2026-12-23T14:00", "2026-12-23T15:00"};
+  auto timeAt = [&](size_t i) { return hours[i]; };
+  assert(nextForecastHour(4, "2026-12-23T13:00", timeAt) == 2);
+  assert(nextForecastHour(4, "2026-12-23T13:45", timeAt) == 2);
+  assert(nextForecastHour(4, "2026-12-23T15:30", timeAt) == 4);
+  assert(nextForecastHour(4, nullptr, timeAt) == 4);
+  assert(forecastWindowEnd(1, 20) == 13);
+  assert(forecastWindowEnd(2, 4) == 4);
+  assert(forecastWindowEnd(4, 4) == 4);
+}
+
 int main() {
   testHistory();
   testTime();
+  testWeatherWindow();
   puts("Station core tests passed");
 }

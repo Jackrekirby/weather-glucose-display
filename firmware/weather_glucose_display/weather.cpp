@@ -7,6 +7,7 @@
 #include <math.h>
 #include "config.h"
 #include "weather.h"
+#include "weather_window.h"
 
 volatile bool internetReady = false;
 volatile bool weatherReady = false;
@@ -121,13 +122,8 @@ static bool fetchWeather() {
     }
   }
   // The next hourly timestamp describes the hour containing the current time.
-  size_t nextHour = hourlyTimes.size();
-  if (currentTime) {
-    for (size_t i = 0; i < hourlyTimes.size(); ++i) {
-      const char* hour = hourlyTimes[i].as<const char*>();
-      if (hour && strcmp(hour, currentTime) > 0) { nextHour = i; break; }
-    }
-  }
+  const size_t nextHour = nextForecastHour(hourlyTimes.size(), currentTime,
+      [&](size_t i) { return hourlyTimes[i].as<const char*>(); });
   if (nextHour < hourlyRain.size() && hourlyRain[nextHour].is<float>()) {
     const float rain = hourlyRain[nextHour].as<float>();
     if (isfinite(rain) && rain >= 0 && rain <= 100) {
@@ -135,7 +131,8 @@ static bool fetchWeather() {
       newWeather.rainNowAvailable = true;
     }
   }
-  for (size_t i = nextHour; i < hourlyWind.size() && i - nextHour < 12; ++i) {
+  const size_t windEnd = forecastWindowEnd(nextHour, hourlyWind.size());
+  for (size_t i = nextHour; i < windEnd; ++i) {
     if (!hourlyWind[i].is<float>()) continue;
     const float wind = hourlyWind[i].as<float>();
     if (!isfinite(wind) || wind < 0) continue;
@@ -143,8 +140,9 @@ static bool fetchWeather() {
     if (!newWeather.windRangeAvailable || wind > newWeather.windMax12) newWeather.windMax12 = wind;
     newWeather.windRangeAvailable = true;
   }
-  const size_t n = hourlyTemps.size() < 13 ? hourlyTemps.size() : 13;
-  for (size_t i = 0; i < n; ++i) {
+  // Include the current apparent temperature and the next 12 hourly values.
+  const size_t tempEnd = forecastWindowEnd(nextHour, hourlyTemps.size());
+  for (size_t i = nextHour; i < tempEnd; ++i) {
     if (hourlyTemps[i].is<float>()) {
       const float t = hourlyTemps[i].as<float>();
       if (isfinite(t) && t < newWeather.min12) newWeather.min12 = t;
@@ -152,8 +150,8 @@ static bool fetchWeather() {
     }
   }
   float rainMin = 100.0f, rainMax = 0.0f;
-  const size_t rainCount = hourlyRain.size() < 13 ? hourlyRain.size() : 13;
-  for (size_t i = 0; i < rainCount; ++i) {
+  const size_t rainEnd = forecastWindowEnd(nextHour, hourlyRain.size());
+  for (size_t i = nextHour; i < rainEnd; ++i) {
     if (!hourlyRain[i].is<float>()) continue;
     const float r = hourlyRain[i].as<float>();
     if (!isfinite(r) || r < 0 || r > 100) continue;

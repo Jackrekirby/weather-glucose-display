@@ -13,9 +13,9 @@ hardware were not exercised in this review.
 1. **History normalization — resolved.** The regression case with epochs
    `10,20,30,40,20` now retains `10,20,30,40`. Duplicate detection occurs
    before entries are moved.
-2. **Weather windows** — wind uses the next 12 hourly timestamps, while rain and
-   temperature use the first 13 entries returned. Align the intended time window
-   and test boundary cases.
+2. **Weather windows — resolved.** Rain, temperature and wind use the next 12
+   hourly timestamps. The temperature range also includes the current value.
+   Boundary selection is covered by host tests.
 3. **Weather descriptions** — sprites distinguish freezing conditions, hail and
    intensity, while the displayed descriptions group these into broad categories.
    Decide whether the shorter wording should remain.
@@ -72,8 +72,9 @@ hardware were not exercised in this review.
 - [x] `firmware/weather_glucose_display/station_types.h` — **Clean:** Yes · **Current:** Yes. Weather and glucose structures match current consumers.
 - [x] `firmware/weather_glucose_display/time_service.cpp` — **Clean:** Yes · **Current:** Yes. Time synchronization state is used by startup and diagnostics.
 - [x] `firmware/weather_glucose_display/time_service.h` — **Clean:** Yes · **Current:** Yes. Declarations match the implementation.
-- [x] `firmware/weather_glucose_display/weather.cpp` — **Clean:** Review · **Current:** Review. Forecast windows differ between wind and rain/temperature; condition text is generic for detailed codes.
+- [x] `firmware/weather_glucose_display/weather.cpp` — **Clean:** Yes · **Current:** Review. Forecast windows are aligned; condition text remains generic for detailed codes.
 - [x] `firmware/weather_glucose_display/weather.h` — **Clean:** Yes · **Current:** Yes. Weather snapshot and task declarations match callers.
+- [x] `firmware/weather_glucose_display/weather_window.h` — **Clean:** Yes · **Current:** Yes. Shared forecast-window selection is covered by host tests.
 - [x] `firmware/weather_glucose_display/weather_glucose_display.ino` — **Clean:** Yes · **Current:** Yes. Setup and loop call the current modules in the intended order.
 - [x] `firmware/weather_glucose_display/weather_sprites.h` — **Clean:** Yes · **Current:** Yes. Generated header matches the weather atlas generator after regeneration.
 - [x] `scripts/common.sh` — **Clean:** Yes · **Current:** Yes. Shared path, CLI discovery and logging helpers are used by the scripts.
@@ -84,7 +85,7 @@ hardware were not exercised in this review.
 - [x] `scripts/upload.sh` — **Clean:** Yes · **Current:** Yes. Compiles by default; skip-compile checks for the build artifact.
 - [x] `scripts/verify.sh` — **Clean:** Yes · **Current:** Yes. Runs host tests, Python syntax checks and compilation.
 - [x] `tests/run_tests.sh` — **Clean:** Yes · **Current:** Yes. Builds and runs the host test executable in a temporary directory.
-- [x] `tests/test_display_core.cpp` — **Clean:** Review · **Current:** Review. Add a regression case for duplicate normalization and tests for weather-window selection.
+- [x] `tests/test_display_core.cpp` — **Clean:** Yes · **Current:** Yes. Covers duplicate normalization and weather-window selection.
 - [x] `tools/adafruit_gfx_font_license.txt` — **Clean:** Yes · **Current:** Yes. License accompanies the copied bitmap font data.
 - [x] `tools/fetch_glucose_sample.py` — **Clean:** Yes · **Current:** Not live-tested. Local helper reviewed for structure; no account request was made during this review.
 - [x] `tools/generate_glyph_atlas.py` — **Clean:** Yes · **Current:** Yes. Regenerates atlas, metadata, viewing sheet and firmware sprites.
