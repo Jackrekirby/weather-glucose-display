@@ -8,6 +8,7 @@
 #include <time.h>
 #include "config.h"
 #include "screen.h"
+#include "led.h"
 #include "time_service.h"
 #include "weather.h"
 #include "weather_sprites.h"
@@ -15,7 +16,8 @@
 #include "history.h"
 
 static Adafruit_SSD1306 display(SCREEN_WIDTH, SCREEN_HEIGHT, &Wire, -1);
-static bool oledAvailable = false, screenDimmed = false;
+static bool oledAvailable = false, screenDimmed = false, oledPanelOn = true;
+static ScreenBrightness activeScreenBrightness = {OLED_CONTRAST, 0x40, 0xF1, 0x80, true};
 static unsigned long lastDisplayUpdate = 0, lastInteractionAt = 0, buttonChangedAt = 0;
 static int lastButtonRaw = HIGH, buttonStable = HIGH;
 static HistoryPoint displayHistory[HISTORY_CAPACITY];
@@ -23,12 +25,75 @@ DisplayPage displayPage = PAGE_TIME;
 bool startupStatusActive = false;
 static unsigned long startupStatusStartedAt = 0;
 
+#ifndef OLED_VCOMH
+#define OLED_VCOMH 0x40
+#endif
+#ifndef OLED_PRECHARGE
+#define OLED_PRECHARGE 0xF1
+#endif
 #ifndef OLED_DIM_CONTRAST
-#define OLED_DIM_CONTRAST 1
+#define OLED_DIM_CONTRAST 0
+#endif
+#ifndef OLED_DIM_VCOMH
+#define OLED_DIM_VCOMH 0x00
+#endif
+#ifndef OLED_DIM_PRECHARGE
+#define OLED_DIM_PRECHARGE 0x11
+#endif
+#ifndef OLED_CLOCK_DIV
+#define OLED_CLOCK_DIV 0x80
+#endif
+#ifndef OLED_DIM_CLOCK_DIV
+#define OLED_DIM_CLOCK_DIV 0x80
 #endif
 #ifndef OLED_DIM_AFTER_MS
-#define OLED_DIM_AFTER_MS 30000UL
+#define OLED_DIM_AFTER_MS 10000UL
 #endif
+#ifndef LED_DITHER_DUTY
+#define LED_DITHER_DUTY 255
+#endif
+#ifndef LED_DIM_DITHER_DUTY
+#define LED_DIM_DITHER_DUTY 32
+#endif
+
+void setScreenBrightness(const ScreenBrightness& settings) {
+  activeScreenBrightness = settings;
+  if (!oledAvailable) return;
+  display.ssd1306_command(SSD1306_SETCONTRAST);
+  display.ssd1306_command(settings.contrast);
+  display.ssd1306_command(SSD1306_SETVCOMDETECT);
+  display.ssd1306_command(settings.vcomh);
+  display.ssd1306_command(SSD1306_SETPRECHARGE);
+  display.ssd1306_command(settings.precharge);
+  display.ssd1306_command(SSD1306_SETDISPLAYCLOCKDIV);
+  display.ssd1306_command(settings.clockDiv);
+  if (settings.displayOn != oledPanelOn) {
+    display.ssd1306_command(settings.displayOn ? SSD1306_DISPLAYON : SSD1306_DISPLAYOFF);
+    oledPanelOn = settings.displayOn;
+  }
+}
+
+ScreenBrightness getScreenBrightness() {
+  return activeScreenBrightness;
+}
+
+static void applyOledBrightness(bool dimmed) {
+  ScreenBrightness settings;
+  if (dimmed) {
+    settings.contrast = constrain(OLED_DIM_CONTRAST, 0, 255);
+    settings.vcomh = OLED_DIM_VCOMH;
+    settings.precharge = OLED_DIM_PRECHARGE;
+    settings.clockDiv = OLED_DIM_CLOCK_DIV;
+  } else {
+    settings.contrast = constrain(OLED_CONTRAST, 0, 255);
+    settings.vcomh = OLED_VCOMH;
+    settings.precharge = OLED_PRECHARGE;
+    settings.clockDiv = OLED_CLOCK_DIV;
+  }
+  settings.displayOn = true;
+  setScreenBrightness(settings);
+  setLedBrightness({LED_BRIGHTNESS, dimmed ? LED_DIM_DITHER_DUTY : LED_DITHER_DUTY});
+}
 
 static void drawStartupStatus(const char* phase);
 
@@ -45,8 +110,7 @@ void setupScreen() {
   const bool responds = Wire.endTransmission() == 0;
   oledAvailable = responds && display.begin(SSD1306_SWITCHCAPVCC, OLED_ADDRESS, true, false);
   if (oledAvailable) {
-    display.ssd1306_command(SSD1306_SETCONTRAST);
-    display.ssd1306_command(constrain(OLED_CONTRAST, 0, 255));
+    applyOledBrightness(false);
     display.clearDisplay();
     display.setTextColor(SSD1306_WHITE);
     display.setTextSize(1);
@@ -71,8 +135,7 @@ void updateButtonPage() {
     buttonChangedAt = now;
   }
   if (!startupStatusActive && !screenDimmed && now - lastInteractionAt >= OLED_DIM_AFTER_MS && oledAvailable) {
-    display.ssd1306_command(SSD1306_SETCONTRAST);
-    display.ssd1306_command(constrain(OLED_DIM_CONTRAST, 0, 255));
+    applyOledBrightness(true);
     screenDimmed = true;
   }
   if (now - buttonChangedAt < BUTTON_DEBOUNCE_MS || raw == buttonStable) return;
@@ -85,10 +148,7 @@ void updateButtonPage() {
       startupStatusActive = false;
     }
     if (screenDimmed) {
-      if (oledAvailable) {
-        display.ssd1306_command(SSD1306_SETCONTRAST);
-        display.ssd1306_command(constrain(OLED_CONTRAST, 1, 255));
-      }
+      applyOledBrightness(false);
       screenDimmed = false;
       return;
     }

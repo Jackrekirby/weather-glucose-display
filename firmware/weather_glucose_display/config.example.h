@@ -40,9 +40,11 @@
 // LED SETTINGS
 // ==========================================
 
-#define LED_BRIGHTNESS   1
-#define RAINBOW_PERIOD   2000UL
-#define LED_INTERVAL     10UL
+#define LED_BRIGHTNESS      1
+#define LED_DITHER_DUTY     255
+#define LED_DIM_DITHER_DUTY 32
+#define RAINBOW_PERIOD      2000UL
+#define LED_INTERVAL        1UL
 
 // ==========================================
 // DISPLAY SETTINGS
@@ -50,8 +52,14 @@
 
 #define DISPLAY_INTERVAL 500UL
 #define OLED_CONTRAST    128  // 0 (dimmest) to 255 (brightest)
-#define OLED_DIM_CONTRAST 1
-#define OLED_DIM_AFTER_MS 30000UL
+#define OLED_VCOMH           0x40 // Normal VCOMH deselect level (0x00, 0x20, 0x30, 0x40)
+#define OLED_PRECHARGE       0xF1 // Normal pre-charge period (Phase 2 | Phase 1)
+#define OLED_CLOCK_DIV       0x80 // Normal display clock divide / oscillator (~100 Hz)
+#define OLED_DIM_CONTRAST    0
+#define OLED_DIM_VCOMH       0x00
+#define OLED_DIM_PRECHARGE   0x11
+#define OLED_DIM_CLOCK_DIV   0x80
+#define OLED_DIM_AFTER_MS    10000UL
 #define BUTTON_PIN       5
 #define BUTTON_DEBOUNCE_MS 35UL
 
