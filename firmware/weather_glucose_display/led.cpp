@@ -114,7 +114,7 @@ static void ledTask(void*) {
 void setupLed() {
   ST_LOG_INFO("led", "initialized", logField("gpio", LED_PIN));
   led.begin();
-  setLedBrightness({LED_BRIGHTNESS, LED_DITHER_DUTY});
+  // setupScreen() loads persisted brightness before the LED task starts.
   led.clear();
   led.show();
   if (xTaskCreate(ledTask, "LedDither", 4096, nullptr, 3, nullptr) == pdPASS) {

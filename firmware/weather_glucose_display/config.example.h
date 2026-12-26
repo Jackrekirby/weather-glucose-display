@@ -41,6 +41,7 @@
 // ==========================================
 
 #define LED_BRIGHTNESS      1
+#define LED_DIM_BRIGHTNESS  LED_BRIGHTNESS
 #define LED_DITHER_DUTY     255
 #define LED_DIM_DITHER_DUTY 32
 #define RAINBOW_PERIOD      2000UL
@@ -57,7 +58,7 @@
 #define OLED_CLOCK_DIV       0x80 // Normal display clock divide / oscillator (~100 Hz)
 #define OLED_DIM_CONTRAST    0
 #define OLED_DIM_VCOMH       0x00
-#define OLED_DIM_PRECHARGE   0x11
+#define OLED_DIM_PRECHARGE   0xF1
 #define OLED_DIM_CLOCK_DIV   0x80
 #define OLED_DIM_AFTER_MS    10000UL
 #define BUTTON_PIN       5

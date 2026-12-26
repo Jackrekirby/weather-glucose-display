@@ -64,11 +64,38 @@ The generator reads `config.h` when present and otherwise uses
 compare the SVG without writing it. Check the labels on your physical board
 and OLED module for connector positions.
 
-The button cycles through Time, Weather, Glucose and Glucose Detail. A press while
-the screen is dimmed wakes it without changing pages. A press during startup
-dismisses the status screen and advances to the next page. Adjust `BUTTON_PIN`,
-`BUTTON_DEBOUNCE_MS`, `OLED_DIM_CONTRAST` and `OLED_DIM_AFTER_MS` in
-`config.h` as needed.
+The button cycles through Time, Weather, Glucose and Glucose Detail. Short
+clicks are classified on release; long-press actions trigger as soon as the
+button remains held past the long-press threshold. A single-click action waits
+for the double-click window to expire; a double-click is two short presses
+where the second press starts within 300 ms of the first release. A single
+click advances pages.
+Double-click on Time opens Settings; double-click on the Glucose graph cycles
+its requested time range through 1h, 2h, 4h and 8h. The graph starts at 8h,
+but limits the displayed window to the available history tier (1h below one
+hour of data, 2h below two hours, 4h below four hours, otherwise 8h). A press
+while the screen is dimmed wakes it without changing pages. A press during startup dismisses the status
+screen and advances to the next page.
+
+Settings show a scrolling list with each value beside its label; values are raw
+hardware values (no percentages) and are saved to ESP32 Preferences. In the
+list, single-click moves the highlight and double-click selects a folder or
+item. While editing, single-click increments the value, long-press repeats
+faster, and double-click saves and returns to the list. While browsing, long-
+press backs out one folder or exits Settings from the top level; double-click
+Exit also leaves Settings. Select Reset Defaults and double-click, then single-
+click to restore and save the configured defaults; double-click instead
+cancels the reset and returns to the list.
+
+The Screen folder contains active and dim OLED profiles, each with contrast
+(0..255), VCOMH (0x00, 0x20, 0x30 or 0x40), and precharge phase 1 and phase 2
+(1..15). LED active brightness, dim brightness, active temporal duty, and dim
+temporal duty are separate values (each 0..255). Dim After is a top-level
+setting: it cycles through always dim (0), 1..300 seconds in 1-second steps,
+and never dim (shown as an infinity symbol). At 0, the screen remains on and
+shows content continuously using the dim profile; it does not require a wake
+click. Adjust `BUTTON_PIN` and
+`BUTTON_DEBOUNCE_MS` in `config.h` as needed.
 
 ## History and display behavior
 
