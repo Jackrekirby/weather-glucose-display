@@ -58,7 +58,7 @@
 #define OLED_CLOCK_DIV       0x80 // Normal display clock divide / oscillator (~100 Hz)
 #define OLED_DIM_CONTRAST    0
 #define OLED_DIM_VCOMH       0x00
-#define OLED_DIM_PRECHARGE   0xF1
+#define OLED_DIM_PRECHARGE   0x1F
 #define OLED_DIM_CLOCK_DIV   0x80
 #define OLED_DIM_AFTER_MS    10000UL
 #define BUTTON_PIN       5
