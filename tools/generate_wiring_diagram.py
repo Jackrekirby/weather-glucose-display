@@ -7,7 +7,7 @@ import sys
 
 ROOT = Path(__file__).resolve().parent.parent
 FIRMWARE = ROOT / "firmware" / "weather_glucose_display"
-OUTPUT = ROOT / "docs" / "diagrams" / "board_wiring.svg"
+OUTPUT = ROOT / "docs" / "generated" / "wiring" / "board_wiring.svg"
 PIN_NAMES = ("OLED_SDA", "OLED_SCL", "OLED_ADDRESS", "LED_PIN", "BUTTON_PIN")
 
 

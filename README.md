@@ -25,9 +25,12 @@ tools/
   fetch_glucose_sample.py       Local LibreLinkUp reading utility
   generate_oled_previews.py     Generate illustrative OLED previews
 docs/
-  atlases/                     Sprite sheets and coordinate metadata
-  diagrams/                    Wiring diagrams
-  previews/                    Generated OLED previews and native-size images
+  generated/
+    atlases/                   Sprite sheets and coordinate metadata
+    wiring/                    Generated wiring diagrams
+    previews/
+      oled/                    Enlarged OLED previews
+      native/                  Native 128×64 images
 tests/
   test_display_core.cpp         Host-side tests
   run_tests.sh                  Test runner
@@ -90,7 +93,7 @@ The sketch folder and the main `.ino` file share a name as required by Arduino.
 
 Connect a normally open tactile button between `BUTTON_PIN` and GND. The sketch
 enables the internal pull-up. Check continuity to identify opposite switched
-sides of the button. See the [board wiring diagram](docs/diagrams/board_wiring.svg)
+sides of the button. See the [board wiring diagram](docs/generated/wiring/board_wiring.svg)
 for the OLED, onboard LED and button connections.
 
 Regenerate the logical diagram after changing pin settings.
@@ -154,7 +157,7 @@ These are provided by the ESP32 Arduino core:
 - Run `python3 tools/fetch_glucose_sample.py` to fetch a reading using the local
   configuration.
 - Run `python3 tools/generate_oled_previews.py` to regenerate the illustrative
-  images in `docs/previews/`.
+  images in `docs/generated/previews/`.
 - Run `python3 tools/generate_glyph_atlas.py` to regenerate the glyph and weather
   atlas and the firmware weather sprite header.
 - Run `python3 tools/generate_trend_atlas.py` to regenerate the trend arrow atlas.

@@ -78,7 +78,7 @@ def png(path, width, height, rgba):
 
 
 def main():
-    out = ROOT/'docs'/'atlases'
+    out = ROOT/'docs'/'generated'/'atlases'
     out.mkdir(parents=True, exist_ok=True)
     width, height = TILE_W*5, TILE_H
     atlas = bytearray(width*height*4)

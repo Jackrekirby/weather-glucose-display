@@ -248,7 +248,7 @@ def write_firmware_sprites():
 
 
 def main():
-    out = ROOT/'docs'/'atlases'
+    out = ROOT/'docs'/'generated'/'atlases'
     out.mkdir(parents=True, exist_ok=True)
     chars = list(FONT)
     width, height = 288, 252

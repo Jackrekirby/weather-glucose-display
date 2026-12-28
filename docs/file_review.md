@@ -35,23 +35,23 @@ hardware were not exercised in this review.
 - [x] `.zed/tasks.json` — **Clean:** Yes · **Current:** Yes. Tasks match scripts; upload and deploy require ARDUINO_PORT.
 - [x] `README.md` — **Clean:** Yes · **Current:** Yes. Setup, command examples and documentation index match the layout.
 - [x] `docs/README.md` — **Clean:** Yes · **Current:** Yes. Indexes current previews, atlases, wiring and historical concepts.
-- [x] `docs/atlases/glyph_weather_atlas.json` — **Clean:** Yes · **Current:** Yes. Valid JSON; sprite coordinates and weather-code mapping are generated with the atlas.
-- [x] `docs/atlases/glyph_weather_atlas.png` — **Clean:** Yes · **Current:** Yes. Valid PNG; regenerated successfully from its source generator.
-- [x] `docs/atlases/glyph_weather_preview.png` — **Clean:** Yes · **Current:** Yes. Valid PNG; regenerated successfully from its source generator.
-- [x] `docs/atlases/trend_arrows_atlas.png` — **Clean:** Yes · **Current:** Yes. Valid PNG; regenerated successfully from its source generator.
-- [x] `docs/atlases/trend_arrows_preview.png` — **Clean:** Yes · **Current:** Yes. Valid PNG; regenerated successfully from its source generator.
-- [x] `docs/diagrams/board_wiring.svg` — **Clean:** Yes · **Current:** Yes. Generated logical wiring for the board, OLED, onboard LED and button.
+- [x] `docs/generated/atlases/glyph_weather_atlas.json` — **Clean:** Yes · **Current:** Yes. Valid JSON; sprite coordinates and weather-code mapping are generated with the atlas.
+- [x] `docs/generated/atlases/glyph_weather_atlas.png` — **Clean:** Yes · **Current:** Yes. Valid PNG; regenerated successfully from its source generator.
+- [x] `docs/generated/atlases/glyph_weather_preview.png` — **Clean:** Yes · **Current:** Yes. Valid PNG; regenerated successfully from its source generator.
+- [x] `docs/generated/atlases/trend_arrows_atlas.png` — **Clean:** Yes · **Current:** Yes. Valid PNG; regenerated successfully from its source generator.
+- [x] `docs/generated/atlases/trend_arrows_preview.png` — **Clean:** Yes · **Current:** Yes. Valid PNG; regenerated successfully from its source generator.
+- [x] `docs/generated/wiring/board_wiring.svg` — **Clean:** Yes · **Current:** Yes. Generated logical wiring for the board, OLED, onboard LED and button.
 - [x] `docs/file_review.md` — **Clean:** Yes · **Current:** Yes. This review records the scope, findings and checks.
-- [x] `docs/previews/glucose_detail_preview.png` — **Clean:** Yes · **Current:** Yes. Valid enlarged PNG generated from the preview script.
-- [x] `docs/previews/glucose_preview.png` — **Clean:** Yes · **Current:** Yes. Preview text casing matches firmware.
-- [x] `docs/previews/native/glucose_detail_screen.png` — **Clean:** Yes · **Current:** Yes. Valid 128×64 PNG generated from the preview script.
-- [x] `docs/previews/native/glucose_screen.png` — **Clean:** Yes · **Current:** Yes. Native preview text casing matches firmware.
-- [x] `docs/previews/native/startup_screen.png` — **Clean:** Yes · **Current:** Illustrative. Shows one fixed startup phase.
-- [x] `docs/previews/native/time_screen.png` — **Clean:** Yes · **Current:** Yes. Valid 128×64 PNG generated from the preview script.
-- [x] `docs/previews/native/weather_screen.png` — **Clean:** Yes · **Current:** Yes. Valid 128×64 PNG generated from the preview script.
-- [x] `docs/previews/startup_preview.png` — **Clean:** Yes · **Current:** Illustrative. Shows one fixed startup phase; the device advances through phases.
-- [x] `docs/previews/time_preview.png` — **Clean:** Yes · **Current:** Yes. Valid enlarged PNG generated from the preview script.
-- [x] `docs/previews/weather_preview.png` — **Clean:** Yes · **Current:** Yes. Valid enlarged PNG generated from the preview script.
+- [x] `docs/generated/previews/oled/glucose_detail_preview.png` — **Clean:** Yes · **Current:** Yes. Valid enlarged PNG generated from the preview script.
+- [x] `docs/generated/previews/oled/glucose_preview.png` — **Clean:** Yes · **Current:** Yes. Preview text casing matches firmware.
+- [x] `docs/generated/previews/native/glucose_detail_screen.png` — **Clean:** Yes · **Current:** Yes. Valid 128×64 PNG generated from the preview script.
+- [x] `docs/generated/previews/native/glucose_screen.png` — **Clean:** Yes · **Current:** Yes. Native preview text casing matches firmware.
+- [x] `docs/generated/previews/native/startup_screen.png` — **Clean:** Yes · **Current:** Illustrative. Shows one fixed startup phase.
+- [x] `docs/generated/previews/native/time_screen.png` — **Clean:** Yes · **Current:** Yes. Valid 128×64 PNG generated from the preview script.
+- [x] `docs/generated/previews/native/weather_screen.png` — **Clean:** Yes · **Current:** Yes. Valid 128×64 PNG generated from the preview script.
+- [x] `docs/generated/previews/oled/startup_preview.png` — **Clean:** Yes · **Current:** Illustrative. Shows one fixed startup phase; the device advances through phases.
+- [x] `docs/generated/previews/oled/time_preview.png` — **Clean:** Yes · **Current:** Yes. Valid enlarged PNG generated from the preview script.
+- [x] `docs/generated/previews/oled/weather_preview.png` — **Clean:** Yes · **Current:** Yes. Valid enlarged PNG generated from the preview script.
 - [x] `firmware/weather_glucose_display/display_config.cpp/.h` — **Clean:** Yes · **Current:** Yes. Phone-entered credentials and weather location are stored in ESP32 Preferences.
 - [x] `firmware/weather_glucose_display/diagnostics.cpp` — **Clean:** Yes · **Current:** Yes. Periodic status summary matches the current logging format.
 - [x] `firmware/weather_glucose_display/diagnostics.h` — **Clean:** Yes · **Current:** Yes. Small interface matches its implementation.
