@@ -1,4 +1,4 @@
-#include "station_log.h"
+#include "display_log.h"
 #include <Arduino.h>
 #include <LittleFS.h>
 #include <freertos/semphr.h>
@@ -53,7 +53,7 @@ void addHistory(const GlucoseData& point, bool defer, bool flushOnly) {
     }
   }
   if (!LittleFS.rename("/glucose.tmp", "/glucose.bin")) {
-    ST_LOG_ERROR("history", "replace_failed");
+    DISPLAY_LOG_ERROR("history", "replace_failed");
     return;
   }
   primaryHistoryValid = true;
@@ -81,7 +81,7 @@ static void loadHistory() {
   // Never format automatically on a mount failure. RAM history still works.
   historyStorageReady = LittleFS.begin(false);
   if (!historyStorageReady) {
-    ST_LOG_WARN("history", "mount_failed", logField("mode", "ram_only"));
+    DISPLAY_LOG_WARN("history", "mount_failed", logField("mode", "ram_only"));
     return;
   }
   size_t count = 0, head = 0, capacity = 0;
@@ -89,10 +89,10 @@ static void loadHistory() {
     return readHistoryFile(path, count, head, capacity);
   }, primaryHistoryValid);
   if (!recovered) return;
-  if (!primaryHistoryValid) ST_LOG_WARN("history", "backup_recovered");
+  if (!primaryHistoryValid) DISPLAY_LOG_WARN("history", "backup_recovered");
   historyCount = normalizeHistory(historySnapshot, capacity, count, head, glucoseHistory);
   historyHead = historyCount % HISTORY_CAPACITY;
-  ST_LOG_INFO("history", "loaded", logField("count", (unsigned long)historyCount));
+  DISPLAY_LOG_INFO("history", "loaded", logField("count", (unsigned long)historyCount));
 }
 
 void pruneHistoryAfterClockSync() {

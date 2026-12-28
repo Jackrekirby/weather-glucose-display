@@ -2,9 +2,9 @@
 #include <WiFi.h>
 #include <esp_system.h>
 #include <time.h>
-#include "config.h"
+#include "display_defaults.h"
 #include "diagnostics.h"
-#include "station_log.h"
+#include "display_log.h"
 #include "weather.h"
 #include "glucose.h"
 #include "history.h"
@@ -30,7 +30,7 @@ static const char* wifiStatusName(wl_status_t status) {
 }
 
 void setupDiagnostics() {
-  ST_LOG_INFO("system", "diagnostics_enabled",
+  DISPLAY_LOG_INFO("system", "diagnostics_enabled",
               logField("reset_reason", (int)esp_reset_reason()),
               logField("cpu_mhz", (unsigned int)ESP.getCpuFreqMHz()),
               logField("summary_interval_ms", (unsigned long)DIAGNOSTICS_INTERVAL_MS));
@@ -44,7 +44,7 @@ void updateDiagnostics() {
   const wl_status_t wifi = WiFi.status();
   if ((int)wifi != previousWifi) {
     previousWifi = (int)wifi;
-    ST_LOG_INFO("wifi", "status_changed", logField("status", wifiStatusName(wifi)),
+    DISPLAY_LOG_INFO("wifi", "status_changed", logField("status", wifiStatusName(wifi)),
                 logField("status_code", (int)wifi));
   }
   const unsigned long interval = now < 60000UL ? 10000UL : DIAGNOSTICS_INTERVAL_MS;
@@ -59,7 +59,7 @@ void updateDiagnostics() {
   const long weatherAge = w.updatedAt ? (long)((now - w.updatedAt) / 1000UL) : -1;
   const long glucoseAge = g.valid && epoch > 1700000000 && epoch >= g.timestamp
       ? (long)(epoch - g.timestamp) : -1;
-  ST_LOG_INFO("system", "health",
+  DISPLAY_LOG_INFO("system", "health",
               logField("heap_bytes", (unsigned int)ESP.getFreeHeap()),
               logField("wifi", wifiStatusName(wifi)),
               logField("time", timeReady ? "ready" : "pending"),

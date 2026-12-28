@@ -1,11 +1,12 @@
-#include "station_log.h"
+#include "display_log.h"
 #include <Arduino.h>
 #include <WiFi.h>
 #include <WiFiClientSecure.h>
 #include <HTTPClient.h>
 #include <ArduinoJson.h>
 #include <math.h>
-#include "config.h"
+#include "display_defaults.h"
+#include "display_config.h"
 #include "weather.h"
 #include "weather_conditions.h"
 #include "weather_window.h"
@@ -22,15 +23,26 @@ WeatherData getWeatherSnapshot() {
   return result;
 }
 
-static String getWeatherURL() {
+static String encodeTimezone(const String& timezone) {
+  String encoded;
+  encoded.reserve(timezone.length() + 8);
+  for (size_t i = 0; i < timezone.length(); ++i) {
+    if (timezone[i] == '/') encoded += "%2F";
+    else if (timezone[i] == '+') encoded += "%2B";
+    else encoded += timezone[i];
+  }
+  return encoded;
+}
+
+static String getWeatherURL(const DisplayConfig& config) {
   return String("https://api.open-meteo.com/v1/forecast?latitude=") +
-         String(WEATHER_LATITUDE, 4) +
-         "&longitude=" + String(WEATHER_LONGITUDE, 4) +
+         String(config.weatherLatitude, 4) +
+         "&longitude=" + String(config.weatherLongitude, 4) +
          "&current=apparent_temperature%2Cweather_code%2Cwind_speed_10m" +
          "&hourly=apparent_temperature%2Cprecipitation_probability%2Cwind_speed_10m" +
          "&wind_speed_unit=mph" +
          "&forecast_hours=13" +
-         "&timezone=Europe%2FLondon";
+         "&timezone=" + encodeTimezone(config.weatherTimezone);
 }
 
 const char* getWeatherDescription(int code) {
@@ -38,7 +50,16 @@ const char* getWeatherDescription(int code) {
 }
 
 static bool fetchWeather() {
-  ST_LOG_DEBUG("weather", "request_started", logField("provider", "open_meteo"));
+  const DisplayConfig config = getDisplayConfig();
+  if (!config.hasWeatherLocation || !config.weatherTimezone.length()) {
+    static bool missingLocationLogged = false;
+    if (!missingLocationLogged) {
+      DISPLAY_LOG_WARN("weather", "location_not_configured");
+      missingLocationLogged = true;
+    }
+    return false;
+  }
+  DISPLAY_LOG_DEBUG("weather", "request_started", logField("provider", "open_meteo"));
 
   WiFiClientSecure client;
 
@@ -49,38 +70,38 @@ static bool fetchWeather() {
   HTTPClient http;
   http.setTimeout(WEATHER_TIMEOUT);
 
-  const String url = getWeatherURL();
+  const String url = getWeatherURL(config);
 
   if (!http.begin(client, url)) {
-    ST_LOG_ERROR("weather", "request_init_failed");
+    DISPLAY_LOG_ERROR("weather", "request_init_failed");
     return false;
   }
 
   const int httpCode = http.GET();
-  ST_LOG_DEBUG("weather", "http_response", logField("status", httpCode));
+  DISPLAY_LOG_DEBUG("weather", "http_response", logField("status", httpCode));
 
   if (httpCode != HTTP_CODE_OK) {
-    ST_LOG_WARN("weather", "request_failed", logField("status", httpCode),
+    DISPLAY_LOG_WARN("weather", "request_failed", logField("status", httpCode),
                 logField("reason", http.errorToString(httpCode)));
     http.end();
     return false;
   }
 
   const String payload = http.getString();
-  ST_LOG_DEBUG("weather", "response_received", logField("bytes", (unsigned int)payload.length()));
+  DISPLAY_LOG_DEBUG("weather", "response_received", logField("bytes", (unsigned int)payload.length()));
 
   JsonDocument doc;
   const DeserializationError jsonError = deserializeJson(doc, payload);
 
   if (jsonError) {
-    ST_LOG_WARN("weather", "json_invalid", logField("reason", jsonError.c_str()));
+    DISPLAY_LOG_WARN("weather", "json_invalid", logField("reason", jsonError.c_str()));
     http.end();
     return false;
   }
 
   JsonVariantConst current = doc["current"];
   if (current.isNull()) {
-    ST_LOG_WARN("weather", "current_missing");
+    DISPLAY_LOG_WARN("weather", "current_missing");
     http.end();
     return false;
   }
@@ -89,7 +110,7 @@ static bool fetchWeather() {
   JsonVariantConst codeValue = current["weather_code"];
 
   if (!temperatureValue.is<float>() || !codeValue.is<int>()) {
-    ST_LOG_WARN("weather", "current_fields_invalid");
+    DISPLAY_LOG_WARN("weather", "current_fields_invalid");
     http.end();
     return false;
   }
@@ -157,7 +178,7 @@ static bool fetchWeather() {
   http.end();
 
   if (!newWeather.valid) {
-    ST_LOG_WARN("weather", "values_invalid", logField("code", newWeather.code));
+    DISPLAY_LOG_WARN("weather", "values_invalid", logField("code", newWeather.code));
     return false;
   }
 
@@ -167,7 +188,7 @@ static bool fetchWeather() {
   portEXIT_CRITICAL(&weatherMux);
   weatherReady = true;
 
-  ST_LOG_INFO("weather", "updated", logField("code", newWeather.code),
+  DISPLAY_LOG_INFO("weather", "updated", logField("code", newWeather.code),
               logField("condition", getWeatherDescription(newWeather.code)));
   return true;
 }
@@ -184,7 +205,7 @@ void weatherTask(void* parameter) {
   unsigned long lastConnectAttemptAt = millis();
   bool fetchImmediately = true;
 
-  ST_LOG_INFO("weather", "task_started");
+  DISPLAY_LOG_INFO("weather", "task_started");
 
   for (;;) {
     // Stop presenting old forecasts as current after two refresh intervals.
@@ -198,10 +219,10 @@ void weatherTask(void* parameter) {
     internetReady = connected;
 
     if (connected && !wasConnected) {
-      ST_LOG_INFO("wifi", "connected", logField("rssi_dbm", WiFi.RSSI()));
+      DISPLAY_LOG_INFO("wifi", "connected", logField("rssi_dbm", WiFi.RSSI()));
       fetchImmediately = true;
     } else if (!connected && wasConnected) {
-      ST_LOG_WARN("wifi", "connection_lost");
+      DISPLAY_LOG_WARN("wifi", "connection_lost");
       lastConnectAttemptAt = millis();
     }
 
@@ -216,7 +237,7 @@ void weatherTask(void* parameter) {
           : WEATHER_RETRY_INTERVAL;
         nextAttempt = millis() + waitMs;
 
-        ST_LOG_DEBUG("weather", "retry_scheduled", logField("delay_ms", waitMs),
+        DISPLAY_LOG_DEBUG("weather", "retry_scheduled", logField("delay_ms", waitMs),
                      logField("last_success", success));
       }
     } else {
@@ -224,7 +245,7 @@ void weatherTask(void* parameter) {
         const int status = (int)WiFi.status();
         const bool started = WiFi.reconnect();
         lastConnectAttemptAt = millis();
-        ST_LOG_WARN("wifi", "reconnect_requested", logField("status", status),
+        DISPLAY_LOG_WARN("wifi", "reconnect_requested", logField("status", status),
                     logField("started", started));
       }
     }

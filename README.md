@@ -14,10 +14,13 @@ firmware/weather_glucose_display/
   history.cpp/.h                History storage and retrieval
   screen.cpp/.h                 OLED pages, startup and button handling
   led.cpp/.h                    NeoPixel behavior
-  station_types.h               Shared data structures
-  display_core.h                History and time helpers
-  config.example.h              Configuration template
-  config.h                      Local configuration, ignored by Git
+  display_config.cpp/.h         Runtime settings in ESP32 Preferences
+  display_log.cpp/.h             Structured device logging
+  provisioning.cpp/.h            Temporary setup Wi-Fi and phone form
+  display_types.h                 Shared data structures
+  display_core.h                  History and time helpers
+  display_defaults.h              Non-secret hardware/service defaults
+  partitions.csv                  2 MB single-app layout preserving LittleFS
 tools/
   fetch_glucose_sample.py       Local LibreLinkUp reading utility
   generate_oled_previews.py     Generate illustrative OLED previews
@@ -36,13 +39,50 @@ background tasks and drives the main loop.
 
 ## Setup
 
-1. Install the ESP32 Arduino board package and select an ESP32-C6 board.
-2. Copy `firmware/weather_glucose_display/config.example.h` to
-   `firmware/weather_glucose_display/config.h` and fill in the local credentials.
-   The local configuration is ignored by Git.
-3. Install the libraries below using Arduino Library Manager.
-4. Open `firmware/weather_glucose_display/weather_glucose_display.ino` and upload
+1. Install the ESP32 Arduino board package and select an ESP32-C6 board. In
+   Arduino IDE, choose **Tools → Partition Scheme → Custom**; the project
+   `partitions.csv` allocates a 2 MB application slot and keeps the default
+   LittleFS offset and size. The larger single app slot does not support OTA;
+   this project deploys over USB serial.
+2. Install the libraries below using Arduino Library Manager.
+3. Open `firmware/weather_glucose_display/weather_glucose_display.ino` and upload
    the sketch. The sketch uses LittleFS for rolling glucose history.
+4. The display shows a QR code for its temporary setup network. Scan it to join,
+   then open `http://192.168.4.1` if the phone does not open the setup page
+   automatically. Enter Wi-Fi and LibreLinkUp details, weather coordinates and
+   save; the device restarts and connects using them. Credentials are entered
+   through the phone page and stored in ESP32 Preferences, not source files.
+
+To reconfigure an already set-up device, long-press the button on the Time page
+to start the setup network. The OLED shows the Wi-Fi QR code alongside the
+network name, setup password and local URL. Long-press again on the Time page
+to close setup. A short click cycles display pages; long-pressing the Glucose
+page changes its graph resolution. Screen and LED settings are edited on the
+phone page. The password **Show** buttons reveal only text currently entered in
+the form; saved passwords are never sent back to the phone. Blank password
+fields keep their saved passwords. The page shows the saved Wi-Fi network name
+and LibreLinkUp email, but never exposes or pre-fills saved passwords.
+
+Weather latitude and longitude are editable on the phone page. Its timezone is
+autofilled from the phone's browser timezone when available and remains editable.
+This setup page is served over local HTTP, so browser GPS geolocation is not
+available. A trusted HTTPS page cannot be provided by a standalone ESP32 portal
+without certificate and transport complications; copy coordinates from a map
+app instead.
+
+Configuration is served locally by the ESP32; no GitHub page or cloud service
+receives the credentials. The setup network uses a random WPA2 password shown
+on the physical display, so wireless traffic is encrypted on that network. The
+setup page itself uses local HTTP rather than end-to-end HTTPS; anyone who can
+join that temporary network could potentially observe form traffic. Wi-Fi and
+LibreLinkUp credentials are stored in ESP32 Preferences (NVS), which this
+firmware does not encrypt at the application level.
+
+The custom partition keeps the existing NVS and LittleFS offsets/sizes while
+expanding the app slot to 2 MB. This avoids moving the glucose-history
+filesystem when changing from the standard partition layout, but removes the
+second app slot used for OTA updates. Back up important device data before
+changing partition tables.
 
 The sketch folder and the main `.ino` file share a name as required by Arduino.
 
@@ -59,43 +99,26 @@ Regenerate the logical diagram after changing pin settings.
 python3 tools/generate_wiring_diagram.py
 ```
 
-The generator reads `config.h` when present and otherwise uses
-`config.example.h`. Use `--config PATH` to select a header or `--check` to
-compare the SVG without writing it. Check the labels on your physical board
+The generator reads pin defaults from `firmware/weather_glucose_display/display_defaults.h`.
+Use `--defaults PATH` to select another header or `--check` to compare the SVG
+without writing it. Check the labels on your physical board
 and OLED module for connector positions.
 
-The button cycles through Time, Weather, Glucose and Glucose Detail. Short
-clicks are classified on release; long-press actions trigger as soon as the
-button remains held past the long-press threshold. A single-click action waits
-for the double-click window to expire; a double-click is two short presses
-where the second press starts within 300 ms of the first release. A single
-click advances pages.
-Double-click on Time opens Settings; double-click on the Glucose graph cycles
-its requested time range through 1h, 2h, 4h and 8h. The graph starts at 8h,
-but limits the displayed window to the available history tier (1h below one
-hour of data, 2h below two hours, 4h below four hours, otherwise 8h). A press
-while the screen is dimmed wakes it without changing pages. A press during startup dismisses the status
-screen and advances to the next page.
+The button cycles through Time, Weather, Glucose and Glucose Detail with a short
+click. Long-press on Time opens or closes phone setup; long-press on the Glucose
+page cycles its requested graph range through 1h, 2h, 4h and 8h. The graph starts
+at 8h, but limits the displayed window to the available history tier (1h below
+one hour of data, 2h below two hours, 4h below four hours, otherwise 8h). A
+press while dimmed wakes the screen without changing pages. A press during
+startup dismisses the status screen and advances to the next page. Long-press
+no longer edits settings on-device.
 
-Settings show a scrolling list with each value beside its label; values are raw
-hardware values (no percentages) and are saved to ESP32 Preferences. In the
-list, single-click moves the highlight and double-click selects a folder or
-item. While editing, single-click increments the value, long-press repeats
-faster, and double-click saves and returns to the list. While browsing, long-
-press backs out one folder or exits Settings from the top level; double-click
-Exit also leaves Settings. Select Reset Defaults and double-click, then single-
-click to restore and save the configured defaults; double-click instead
-cancels the reset and returns to the list.
-
-The Screen folder contains active and dim OLED profiles, each with contrast
-(0..255), VCOMH (0x00, 0x20, 0x30 or 0x40), and precharge phase 1 and phase 2
-(1..15). LED active brightness, dim brightness, active temporal duty, and dim
-temporal duty are separate values (each 0..255). Dim After is a top-level
-setting: it cycles through always dim (0), 1..300 seconds in 1-second steps,
-and never dim (shown as an infinity symbol). At 0, the screen remains on and
-shows content continuously using the dim profile; it does not require a wake
-click. Adjust `BUTTON_PIN` and
-`BUTTON_DEBOUNCE_MS` in `config.h` as needed.
+Screen and LED controls are now on the phone page and save to ESP32 Preferences.
+It exposes active and dim OLED contrast (0..255), VCOMH (0x00, 0x20, 0x30 or
+0x40), precharge phases (1..15), LED brightness and temporal duty (0..255), and
+dim-after timing (always dim, 1..300 seconds, or never dim). The reset button restores only screen and LED defaults. At 0 seconds, the screen uses the dim profile
+continuously and does not require a wake click. Adjust `BUTTON_PIN` and
+`BUTTON_DEBOUNCE_MS` in `firmware/weather_glucose_display/display_defaults.h` as needed.
 
 ## History and display behavior
 
@@ -123,8 +146,8 @@ Install these libraries:
 
 These are provided by the ESP32 Arduino core:
 
-- WiFi, WiFiClientSecure, HTTPClient
-- Wire, LittleFS, time, and mbedTLS
+- WiFi, WiFiClientSecure, HTTPClient, WebServer, DNSServer, Preferences
+- Wire, LittleFS, time, mbedTLS, and the ESP32 QR code generator
 
 ## Utilities and previews
 
@@ -222,8 +245,9 @@ uptime_ms=30210 level=info component=system event=health heap_bytes=231000 wifi=
 
 `uptime_ms` is elapsed device time. A negative age means no usable timestamp
 is available. Health summaries run every 10 seconds during the first minute,
-then every `DIAGNOSTICS_INTERVAL_MS`. Set `STATION_LOG_LEVEL` in the local
-configuration to 0 for debug, 1 for info, 2 for warnings or 3 for errors.
+then every `DIAGNOSTICS_INTERVAL_MS`. Set `DISPLAY_LOG_LEVEL` in
+`firmware/weather_glucose_display/display_defaults.h` to 0 for debug, 1 for info,
+2 for warnings or 3 for errors.
 Application logs omit raw API bodies and glucose values. ESP32 framework output
 may use its own format. Script-generated messages use UTC `timestamp`,
 `level`, `component` and `event` fields. Arduino CLI and compiler output is

@@ -1,7 +1,7 @@
-#include "station_log.h"
+#include "display_log.h"
 #include <Arduino.h>
 #include <WiFi.h>
-#include "config.h"
+#include "display_defaults.h"
 #include "time_service.h"
 #include "weather.h"
 #include "glucose.h"
@@ -9,6 +9,8 @@
 #include "screen.h"
 #include "led.h"
 #include "diagnostics.h"
+#include "provisioning.h"
+#include "display_config.h"
 
 void setup() {
   Serial.begin(115200);
@@ -17,8 +19,9 @@ void setup() {
   Serial.setTxTimeoutMs(10);
 #endif
   setupLogging();
-  ST_LOG_INFO("system", "boot", logField("firmware", "weather_glucose_display"));
+  DISPLAY_LOG_INFO("system", "boot", logField("firmware", "weather_glucose_display"));
   setupDiagnostics();
+  loadDisplayConfig();
 
   // Show progress before mounting history or starting background services.
   setupScreen();
@@ -26,20 +29,27 @@ void setup() {
   setupLed();
   setupHistory();
 
-  ST_LOG_INFO("wifi", "connect_started");
-  WiFi.mode(WIFI_STA);
+  const DisplayConfig config = getDisplayConfig();
   WiFi.setAutoReconnect(true);
-  WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
+  if (config.wifiSsid.length()) {
+    DISPLAY_LOG_INFO("wifi", "connect_started");
+    WiFi.mode(WIFI_STA);
+    WiFi.begin(config.wifiSsid.c_str(), config.wifiPassword.c_str());
+  } else {
+    DISPLAY_LOG_INFO("wifi", "credentials_missing");
+    startProvisioning();
+  }
   setupTime();
 
   if (xTaskCreate(weatherTask, "Weather", 8192, nullptr, 1, nullptr) != pdPASS)
-    ST_LOG_ERROR("weather", "task_create_failed");
+    DISPLAY_LOG_ERROR("weather", "task_create_failed");
   if (xTaskCreate(glucoseTask, "LibreLinkUp", 20480, nullptr, 1, nullptr) != pdPASS)
-    ST_LOG_ERROR("glucose", "task_create_failed");
+    DISPLAY_LOG_ERROR("glucose", "task_create_failed");
 
 }
 
 void loop() {
+  updateProvisioning();
   updateLed();
   updateButtonPage();
   updateTime();

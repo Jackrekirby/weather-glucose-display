@@ -120,5 +120,5 @@ int main() {
   testTime();
   testWeatherWindow();
   testWeatherDescriptions();
-  puts("Station core tests passed");
+  puts("Display core tests passed");
 }

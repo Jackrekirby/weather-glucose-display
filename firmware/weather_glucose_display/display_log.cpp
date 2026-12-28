@@ -1,9 +1,9 @@
-#include "station_log.h"
+#include "display_log.h"
 #include <freertos/semphr.h>
-#include "config.h"
+#include "display_defaults.h"
 
-#ifndef STATION_LOG_LEVEL
-#define STATION_LOG_LEVEL 1
+#ifndef DISPLAY_LOG_LEVEL
+#define DISPLAY_LOG_LEVEL 1
 #endif
 
 static StaticSemaphore_t logMutexStorage;
@@ -30,9 +30,9 @@ static void appendQuoted(String& line, const char* text) {
   line += '"';
 }
 
-void stationLog(LogLevel level, const char* component, const char* event,
+void displayLog(LogLevel level, const char* component, const char* event,
                 std::initializer_list<LogField> fields) {
-  if ((int)level < STATION_LOG_LEVEL) return;
+  if ((int)level < DISPLAY_LOG_LEVEL) return;
   const char* levels[] = {"debug", "info", "warn", "error"};
   String line;
   line.reserve(180);

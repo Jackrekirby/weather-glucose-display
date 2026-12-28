@@ -1,6 +1,6 @@
 #ifndef GLUCOSE_H
 #define GLUCOSE_H
-#include "station_types.h"
+#include "display_types.h"
 bool glucoseIsFresh(const GlucoseData& reading, time_t now);
 GlucoseData getGlucoseSnapshot();
 bool glucoseIsReady();

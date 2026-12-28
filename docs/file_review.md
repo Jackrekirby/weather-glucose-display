@@ -1,6 +1,6 @@
 # Repository file review
 
-Reviewed on 2026-12-23. Each checked item has been reviewed. The **Clean** and
+Reviewed on 2026-12-28. Each checked item has been reviewed. The **Clean** and
 **Current** columns record the result, and open work is listed below.
 
 Scope covers tracked files and new project files in the working tree. Ignored
@@ -24,14 +24,14 @@ hardware were not exercised in this review.
 
 ## Verification
 
-- Host tests, Python syntax checks and ESP32-C6 compilation passed.
-- All PNG CRCs, SVG parsing and JSON parsing passed.
-- Atlas and preview generators ran successfully.
-- The history duplicate regression test passes.
+- Python unit tests and syntax checks passed.
+- ESP32-C6 compilation with the custom partition passed; the app image is 1,340,160 bytes (limit 2,097,152).
+- The wiring SVG was regenerated and checked against the defaults.
+- The Bash verification wrapper could not run because WSL virtualization is unavailable; native C++ host tests were not run.
 
 ## Per-file checklist
 
-- [x] `.gitignore` — **Clean:** Yes · **Current:** Yes. Covers local configuration, build output, caches and logs.
+- [x] `.gitignore` — **Clean:** Yes · **Current:** Yes. Covers build output, caches and logs; credentials are no longer stored in source files.
 - [x] `.zed/tasks.json` — **Clean:** Yes · **Current:** Yes. Tasks match scripts; upload and deploy require ARDUINO_PORT.
 - [x] `README.md` — **Clean:** Yes · **Current:** Yes. Setup, command examples and documentation index match the layout.
 - [x] `docs/README.md` — **Clean:** Yes · **Current:** Yes. Indexes current previews, atlases, wiring and historical concepts.
@@ -52,7 +52,7 @@ hardware were not exercised in this review.
 - [x] `docs/previews/startup_preview.png` — **Clean:** Yes · **Current:** Illustrative. Shows one fixed startup phase; the device advances through phases.
 - [x] `docs/previews/time_preview.png` — **Clean:** Yes · **Current:** Yes. Valid enlarged PNG generated from the preview script.
 - [x] `docs/previews/weather_preview.png` — **Clean:** Yes · **Current:** Yes. Valid enlarged PNG generated from the preview script.
-- [x] `firmware/weather_glucose_display/config.example.h` — **Clean:** Yes · **Current:** Yes. Removed unused boot animation frame and delay settings.
+- [x] `firmware/weather_glucose_display/display_config.cpp/.h` — **Clean:** Yes · **Current:** Yes. Phone-entered credentials and weather location are stored in ESP32 Preferences.
 - [x] `firmware/weather_glucose_display/diagnostics.cpp` — **Clean:** Yes · **Current:** Yes. Periodic status summary matches the current logging format.
 - [x] `firmware/weather_glucose_display/diagnostics.h` — **Clean:** Yes · **Current:** Yes. Small interface matches its implementation.
 - [x] `firmware/weather_glucose_display/display_core.h` — **Clean:** Yes · **Current:** Yes. Duplicate detection precedes insertion; finding 1 is resolved.
@@ -64,9 +64,9 @@ hardware were not exercised in this review.
 - [x] `firmware/weather_glucose_display/led.h` — **Clean:** Yes · **Current:** Yes. Small interface matches its implementation.
 - [x] `firmware/weather_glucose_display/screen.cpp` — **Clean:** Yes · **Current:** Yes. Startup arguments and graph comments match the implementation.
 - [x] `firmware/weather_glucose_display/screen.h` — **Clean:** Yes · **Current:** Yes. Page enum and screen interface match the implementation.
-- [x] `firmware/weather_glucose_display/station_log.cpp` — **Clean:** Yes · **Current:** Yes. Key-value output and level filtering match the documented format.
-- [x] `firmware/weather_glucose_display/station_log.h` — **Clean:** Yes · **Current:** Yes. Field overloads and logging macros match their callers.
-- [x] `firmware/weather_glucose_display/station_types.h` — **Clean:** Yes · **Current:** Yes. Weather and glucose structures match current consumers.
+- [x] `firmware/weather_glucose_display/display_log.cpp` — **Clean:** Yes · **Current:** Yes. Key-value output and level filtering match the documented format.
+- [x] `firmware/weather_glucose_display/display_log.h` — **Clean:** Yes · **Current:** Yes. Field overloads and logging macros match their callers.
+- [x] `firmware/weather_glucose_display/display_types.h` — **Clean:** Yes · **Current:** Yes. Weather and glucose structures match current consumers.
 - [x] `firmware/weather_glucose_display/time_service.cpp` — **Clean:** Yes · **Current:** Yes. Time synchronization state is used by startup and diagnostics.
 - [x] `firmware/weather_glucose_display/time_service.h` — **Clean:** Yes · **Current:** Yes. Declarations match the implementation.
 - [x] `firmware/weather_glucose_display/weather.cpp` — **Clean:** Yes · **Current:** Yes. Forecast windows and condition descriptions are aligned.

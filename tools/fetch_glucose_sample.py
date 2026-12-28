@@ -1,21 +1,17 @@
 #!/usr/bin/env python3
 """Locally test LibreLinkUp credentials and fetch the latest shared reading."""
 
+import getpass
 import hashlib
 import json
+import os
 import re
 import sys
 import urllib.error
 import urllib.request
-from pathlib import Path
 
 
-CONFIG = Path(__file__).resolve().parent.parent / "firmware" / "weather_glucose_display" / "config.h"
-
-
-def config_string(name):
-    match = re.search(rf'^\s*#define\s+{name}\s+"([^"]*)"', CONFIG.read_text(), re.M)
-    return match.group(1) if match else ""
+DEFAULT_BASE_URL = "https://api-eu.libreview.io"
 
 
 def request(base, path, headers, body=None):
@@ -64,11 +60,11 @@ def login(base, headers, email, password):
 
 
 def main():
-    email = config_string("LIBRELINKUP_EMAIL")
-    password = config_string("LIBRELINKUP_PASSWORD")
-    base = config_string("LIBRELINKUP_BASE_URL")
+    email = os.environ.get("LIBRELINKUP_EMAIL") or input("LibreLinkUp email: ")
+    password = os.environ.get("LIBRELINKUP_PASSWORD") or getpass.getpass("LibreLinkUp password: ")
+    base = os.environ.get("LIBRELINKUP_BASE_URL", DEFAULT_BASE_URL)
     if not email or not password or not base:
-        raise RuntimeError("Fill LIBRELINKUP_EMAIL, LIBRELINKUP_PASSWORD, and LIBRELINKUP_BASE_URL in config.h first.")
+        raise RuntimeError("Provide LibreLinkUp credentials through prompts or environment variables.")
 
     headers = {
         "Content-Type": "application/json",

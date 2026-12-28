@@ -1,5 +1,5 @@
-#ifndef STATION_CORE_H
-#define STATION_CORE_H
+#ifndef DISPLAY_CORE_H
+#define DISPLAY_CORE_H
 
 #include <stddef.h>
 #include <stdint.h>

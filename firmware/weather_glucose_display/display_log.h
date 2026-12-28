@@ -1,5 +1,5 @@
-#ifndef STATION_LOG_H
-#define STATION_LOG_H
+#ifndef DISPLAY_LOG_H
+#define DISPLAY_LOG_H
 
 #include <Arduino.h>
 #include <initializer_list>
@@ -18,7 +18,7 @@ struct LogField {
 inline LogField logField(const char* key, const char* value) {
   return {key, LogField::Text, value, 0, 0, 0};
 }
-// The String must remain alive until stationLog returns.
+// The String must remain alive until displayLog returns.
 inline LogField logField(const char* key, const String& value) {
   return logField(key, value.c_str());
 }
@@ -42,11 +42,11 @@ inline LogField logField(const char* key, double value) {
 }
 
 void setupLogging();
-void stationLog(LogLevel level, const char* component, const char* event,
+void displayLog(LogLevel level, const char* component, const char* event,
                 std::initializer_list<LogField> fields);
 
-#define ST_LOG_DEBUG(component, event, ...) stationLog(LogLevel::Debug, component, event, {__VA_ARGS__})
-#define ST_LOG_INFO(component, event, ...)  stationLog(LogLevel::Info, component, event, {__VA_ARGS__})
-#define ST_LOG_WARN(component, event, ...)  stationLog(LogLevel::Warn, component, event, {__VA_ARGS__})
-#define ST_LOG_ERROR(component, event, ...) stationLog(LogLevel::Error, component, event, {__VA_ARGS__})
+#define DISPLAY_LOG_DEBUG(component, event, ...) displayLog(LogLevel::Debug, component, event, {__VA_ARGS__})
+#define DISPLAY_LOG_INFO(component, event, ...)  displayLog(LogLevel::Info, component, event, {__VA_ARGS__})
+#define DISPLAY_LOG_WARN(component, event, ...)  displayLog(LogLevel::Warn, component, event, {__VA_ARGS__})
+#define DISPLAY_LOG_ERROR(component, event, ...) displayLog(LogLevel::Error, component, event, {__VA_ARGS__})
 #endif

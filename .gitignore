@@ -1,6 +1,3 @@
-# Local Wi-Fi and LibreLinkUp credentials
-config.h
-
 # Arduino build output
 build/
 .pio/

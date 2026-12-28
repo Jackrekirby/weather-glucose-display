@@ -28,7 +28,7 @@ if [[ -z "$port" ]]; then
 fi
 
 cli="$(find_arduino_cli)"
-fqbn="${ARDUINO_FQBN:-esp32:esp32:esp32c6:CDCOnBoot=cdc}"
+fqbn="${ARDUINO_FQBN:-esp32:esp32:esp32c6:CDCOnBoot=cdc,PartitionScheme=custom}"
 build="${BUILD_DIR:-$ROOT/build/firmware}"
 if [[ "$skip_compile" == false ]]; then
   host_log info upload compile_started fqbn "$fqbn" port "$port"

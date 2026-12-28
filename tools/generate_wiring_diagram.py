@@ -126,15 +126,13 @@ def render_svg(pins):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    default = FIRMWARE / "config.h"
-    if not default.exists():
-        default = FIRMWARE / "config.example.h"
-    parser.add_argument("--config", type=Path, default=default, help="Pin configuration header")
+    defaults = FIRMWARE / "display_defaults.h"
+    parser.add_argument("--defaults", type=Path, default=defaults, help="Hardware defaults header")
     parser.add_argument("--output", type=Path, default=OUTPUT, help="Destination SVG")
     parser.add_argument("--check", action="store_true", help="Check the existing SVG without writing")
     args = parser.parse_args()
     try:
-        svg = render_svg(parse_pins(args.config.read_text()))
+        svg = render_svg(parse_pins(args.defaults.read_text()))
         if args.check:
             if not args.output.exists() or args.output.read_text() != svg:
                 print(f"Diagram is out of date: {args.output}", file=sys.stderr)
@@ -142,7 +140,7 @@ def main():
         else:
             args.output.parent.mkdir(parents=True, exist_ok=True)
             args.output.write_text(svg)
-            print(f"Wrote {args.output} from {args.config}")
+            print(f"Wrote {args.output} from {args.defaults}")
     except (OSError, ValueError) as error:
         print(f"Cannot generate wiring diagram: {error}", file=sys.stderr)
         return 1

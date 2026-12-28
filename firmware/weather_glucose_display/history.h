@@ -2,7 +2,7 @@
 #define HISTORY_H
 #include <stddef.h>
 #include <time.h>
-#include "station_types.h"
+#include "display_types.h"
 #include "display_core.h"
 static const size_t HISTORY_CAPACITY = 500;
 void setupHistory();

@@ -28,5 +28,6 @@ in [previews/native](previews/native/).
 - [ESP32-C6, OLED, onboard LED and page button](diagrams/board_wiring.svg)
 
 Regenerate the diagram with `python3 tools/generate_wiring_diagram.py` from the
-repository root. It reads the local `config.h` when available, falling back to
-`config.example.h`. The drawing shows logical connections and GPIO numbers.
+repository root. It reads pin defaults from
+`firmware/weather_glucose_display/display_defaults.h`. The drawing shows logical
+connections and GPIO numbers.

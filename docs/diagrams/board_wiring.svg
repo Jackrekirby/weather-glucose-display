@@ -12,7 +12,7 @@
   </style>
   <rect width="1000" height="660" fill="#eef2f4"/>
   <text x="40" y="38" class="title">ESP32-C6 display wiring</text>
-  <text x="40" y="65" class="sub">Logical connections Â· GPIO labels follow the firmware configuration</text>
+  <text x="40" y="65" class="sub">Logical connections · GPIO labels follow the firmware configuration</text>
 
   <rect x="40" y="100" width="310" height="450" rx="14" fill="#fff" stroke="#607884" stroke-width="2"/>
   <text x="65" y="134" class="heading">ESP32-C6</text>
@@ -42,9 +42,9 @@
     <text x="690" y="320">SCL</text>
   </g>
   <rect x="798" y="150" width="140" height="65" rx="6" fill="#18252f" stroke="#536773" stroke-width="2"/>
-  <text x="868" y="188" text-anchor="middle" fill="#fff" style="font:14px monospace">128Ã—64</text>
+  <text x="868" y="188" text-anchor="middle" fill="#fff" style="font:14px monospace">128×64</text>
   <text x="798" y="240" class="small">SSD1306</text>
-  <text x="798" y="260" class="small">IÂ²C 0x3C</text>
+  <text x="798" y="260" class="small">I²C 0x3C</text>
 
   <rect x="670" y="400" width="290" height="160" rx="14" fill="#fff" stroke="#607884" stroke-width="2"/>
   <text x="690" y="430" class="heading">Page button</text>
@@ -70,8 +70,8 @@
   <g class="small">
     <text x="410" y="171" fill="#a83730">3.3 V power</text>
     <text x="410" y="216">Common ground</text>
-    <text x="410" y="261" fill="#166b87">IÂ²C data Â· GPIO 6</text>
-    <text x="410" y="306" fill="#8c5919">IÂ²C clock Â· GPIO 7</text>
+    <text x="410" y="261" fill="#166b87">I²C data · GPIO 6</text>
+    <text x="410" y="306" fill="#8c5919">I²C clock · GPIO 7</text>
     <text x="410" y="469" fill="#674595">Button signal</text>
     <text x="365" y="591">Button ground</text>
   </g>

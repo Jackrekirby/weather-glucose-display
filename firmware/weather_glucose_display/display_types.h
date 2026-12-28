@@ -1,5 +1,5 @@
-#ifndef STATION_TYPES_H
-#define STATION_TYPES_H
+#ifndef DISPLAY_TYPES_H
+#define DISPLAY_TYPES_H
 #include <stdint.h>
 #include <time.h>
 

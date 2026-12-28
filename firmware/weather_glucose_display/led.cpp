@@ -1,7 +1,7 @@
-#include "station_log.h"
+#include "display_log.h"
 #include <Arduino.h>
 #include <Adafruit_NeoPixel.h>
-#include "config.h"
+#include "display_defaults.h"
 #include "glucose.h"
 #include "screen.h"
 #include "led.h"
@@ -72,7 +72,7 @@ static void stepLed() {
     if (!g.valid) {
       if (now - lastLedLogAt >= 5000) {
         lastLedLogAt = now;
-        ST_LOG_DEBUG("led", "glucose_unavailable");
+        DISPLAY_LOG_DEBUG("led", "glucose_unavailable");
       }
       led.clear();
       led.show();
@@ -84,7 +84,7 @@ static void stepLed() {
     else { green = 255; }
     if (now - lastLedLogAt >= 5000) {
       lastLedLogAt = now;
-      ST_LOG_DEBUG("led", "glucose_color", logField("page", (int)displayPage),
+      DISPLAY_LOG_DEBUG("led", "glucose_color", logField("page", (int)displayPage),
                    logField("color", r ? "red" : b ? "blue" : "green"),
                    logField("brightness", (int)cfg.brightness));
     }
@@ -112,7 +112,7 @@ static void ledTask(void*) {
 }
 
 void setupLed() {
-  ST_LOG_INFO("led", "initialized", logField("gpio", LED_PIN));
+  DISPLAY_LOG_INFO("led", "initialized", logField("gpio", LED_PIN));
   led.begin();
   // setupScreen() loads persisted brightness before the LED task starts.
   led.clear();
@@ -120,7 +120,7 @@ void setupLed() {
   if (xTaskCreate(ledTask, "LedDither", 4096, nullptr, 3, nullptr) == pdPASS) {
     ledTaskStarted = true;
   } else {
-    ST_LOG_WARN("led", "task_create_failed");
+    DISPLAY_LOG_WARN("led", "task_create_failed");
   }
 }
 
